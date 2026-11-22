@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17251d">
+<title>Álbum ao vivo · Fransuilame & Samara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --verde:#17251d; --verde-2:#21352a; --verde-3:#2c4537;
+    --ouro:#c9a86a; --ouro-claro:#e3cd9f;
+    --marfim:#f6f0e4; --texto:#eae3d4; --suave:#a9b3a6;
+    --erro:#e79a8c; --ok:#a8d5a2;
+    --raio:18px;
+    --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --sans:'Jost', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:var(--sans); font-weight:300; color:var(--texto);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(201,168,106,.16), transparent 60%),
+      linear-gradient(180deg, var(--verde) 0%, #101a14 100%);
+    min-height:100vh; line-height:1.5;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:28px 18px 24px}
+  .orn{color:var(--ouro);letter-spacing:.5em;font-size:.8rem;text-align:center;opacity:.85}
+
+  header{text-align:center;padding:18px 0 8px}
+  .mono{
+    width:84px;height:84px;margin:0 auto 14px;border-radius:50%;
+    border:1px solid rgba(201,168,106,.55);display:grid;place-items:center;
+    font-family:var(--serif);font-size:1.9rem;color:var(--ouro-claro);
+    box-shadow:0 0 0 6px rgba(201,168,106,.07);
+  }
+  .kicker{font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:var(--ouro)}
+  h1{font-family:var(--serif);font-weight:500;font-size:2.35rem;line-height:1.1;color:var(--marfim);margin:6px 0 4px}
+  .data{font-size:.8rem;letter-spacing:.25em;color:var(--suave)}
+  .frase{font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--ouro-claro);margin:18px 6px 4px}
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.02));
+    border:1px solid rgba(201,168,106,.22);border-radius:var(--raio);
+    padding:22px 18px;margin-top:22px;backdrop-filter:blur(6px);
+  }
+  .card h2{font-family:var(--serif);font-weight:500;font-size:1.45rem;color:var(--marfim);margin-bottom:12px;text-align:center}
+
+  .l{display:block;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ouro);margin:16px 0 7px}
+  input[type=text], textarea{
+    width:100%;font:inherit;font-weight:400;color:var(--marfim);font-size:1rem;
+    background:rgba(0,0,0,.22);border:1px solid rgba(201,168,106,.25);border-radius:12px;
+    padding:13px 14px;outline:none;transition:border-color .2s;
+  }
+  textarea{resize:none;min-height:78px}
+  input:focus, textarea:focus{border-color:var(--ouro)}
+  ::placeholder{color:#7f8a80}
+  .count{font-size:.72rem;color:var(--suave);text-align:right;margin-top:4px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips input{position:absolute;opacity:0;pointer-events:none}
+  .chips label{
+    cursor:pointer;padding:9px 14px;border-radius:999px;font-size:.9rem;font-weight:400;
+    border:1px solid rgba(201,168,106,.3);color:var(--texto);transition:all .2s;user-select:none;
+  }
+  .chips input:checked + label{background:var(--ouro);color:var(--verde);border-color:var(--ouro)}
+  .chips input:focus-visible + label{outline:2px solid var(--ouro-claro);outline-offset:2px}
+
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .btn{
+    font:inherit;font-weight:500;font-size:.95rem;letter-spacing:.04em;cursor:pointer;
+    border-radius:14px;padding:14px 12px;border:1px solid rgba(201,168,106,.45);
+    background:transparent;color:var(--marfim);transition:transform .1s, background .2s, opacity .2s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.gold{background:linear-gradient(180deg,#d8bb80,#bf9c5b);color:#1a2a20;border-color:transparent}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.full{width:100%;margin-top:18px;padding:16px}
+  .hint{font-size:.78rem;color:var(--suave);margin-top:8px;text-align:center}
+
+  .previews{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .previews:empty{display:none}
+  .pv{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#0e1611;border:1px solid rgba(201,168,106,.2)}
+  .pv img{width:100%;height:100%;object-fit:cover;display:block}
+  .pv button{
+    position:absolute;top:5px;right:5px;width:28px;height:28px;border-radius:50%;border:0;
+    background:rgba(16,26,20,.8);color:var(--marfim);font-size:1rem;cursor:pointer;line-height:1;
+  }
+  .pv .st{position:absolute;left:0;right:0;bottom:0;font-size:.7rem;text-align:center;padding:3px;background:rgba(16,26,20,.75)}
+  .f-pb{filter:grayscale(1) contrast(1.05)}
+  .f-sepia{filter:sepia(.75) contrast(1.02)}
+
+  .progress{margin-top:16px;display:none}
+  .progress.on{display:block}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ouro),var(--ouro-claro));transition:width .35s}
+  .ptext{font-size:.82rem;color:var(--suave);margin-top:6px;text-align:center}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:.9rem;display:none}
+  .msg.on{display:block}
+  .msg.err{background:rgba(231,154,140,.12);border:1px solid rgba(231,154,140,.4);color:#f5cfc7}
+  .msg.ok{background:rgba(168,213,162,.1);border:1px solid rgba(168,213,162,.35);color:#d5ecd1}
+
+  .success{text-align:center;display:none}
+  .success.on{display:block}
+  .success .heart{font-size:2.4rem;color:var(--ouro)}
+  .success p.big{font-family:var(--serif);font-size:1.7rem;color:var(--marfim);margin:8px 0 6px;line-height:1.2}
+  .success p.sub{color:var(--suave);font-size:.92rem}
+
+  ul.sug{list-style:none;display:grid;gap:8px;margin-top:4px}
+  ul.sug li{padding-left:22px;position:relative;font-size:.95rem}
+  ul.sug li::before{content:'✦';position:absolute;left:0;color:var(--ouro);font-size:.75rem;top:4px}
+  .idea{
+    margin-top:16px;padding:14px;border-radius:12px;text-align:center;min-height:52px;
+    font-family:var(--serif);font-style:italic;font-size:1.2rem;color:var(--ouro-claro);
+    background:rgba(201,168,106,.07);display:none;
+  }
+  .idea.on{display:block;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .choices{display:grid;gap:12px}
+  .choice{
+    display:flex;align-items:center;gap:16px;text-align:left;width:100%;cursor:pointer;
+    font:inherit;color:var(--marfim);padding:20px 18px;border-radius:16px;
+    border:1px solid rgba(201,168,106,.4);background:rgba(0,0,0,.18);transition:transform .1s, border-color .2s;
+  }
+  .choice:active{transform:scale(.98)}
+  .choice:hover{border-color:var(--ouro)}
+  .choice .ic{font-size:1.9rem;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(201,168,106,.14);flex:0 0 auto}
+  .choice b{display:block;font-family:var(--serif);font-weight:500;font-size:1.4rem;line-height:1.1}
+  .choice small{color:var(--suave);font-size:.85rem}
+  .back{background:none;border:0;color:var(--ouro);font:inherit;font-size:.85rem;letter-spacing:.06em;cursor:pointer;padding:0;margin-bottom:6px}
+  .hide{display:none !important}
+  footer{text-align:center;padding:30px 10px 18px;font-size:.76rem;letter-spacing:.12em;color:#8e998d}
+  footer .orn{margin-bottom:8px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="mono" aria-hidden="true">F&amp;S</div>
+    <div class="kicker">Álbum ao vivo</div>
+    <h1>Fransuilame &amp; Samara</h1>
+    <div class="data">27 · 12 · 2026</div>
+    <p class="frase" id="frase"></p>
+  </header>
+
+  <!-- ESCOLHA -->
+  <section class="card" id="homeCard">
+    <h2>Como você quer participar?</h2>
+    <div class="choices">
+      <button type="button" class="choice" id="goFoto">
+        <span class="ic">📷</span><span><b>Enviar fotos</b><small>Até 5 fotos da câmera ou da galeria</small></span>
+      </button>
+      <button type="button" class="choice" id="goRecado">
+        <span class="ic">💌</span><span><b>Deixar um recado</b><small>Uma frase carinhosa para os noivos</small></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- FOTOS -->
+  <section class="card hide" id="formCard">
+    <button type="button" class="back" data-home>← Voltar</button>
+    <h2>Envie sua foto</h2>
+    <form id="form" novalidate>
+      <label class="l" for="nome">Seu nome</label>
+      <input type="text" id="nome" maxlength="40" autocomplete="name" placeholder="Como você quer aparecer no telão">
+
+      <span class="l">Momento da foto</span>
+      <div class="chips" role="radiogroup" aria-label="Momento da foto">
+        <input type="radio" name="momento" id="m1" value="chegada"><label for="m1">Chegada</label>
+        <input type="radio" name="momento" id="m2" value="cerimonia"><label for="m2">Cerimônia</label>
+        <input type="radio" name="momento" id="m3" value="festa" checked><label for="m3">Festa / Pista</label>
+        <input type="radio" name="momento" id="m4" value="bolo"><label for="m4">Mesa do Bolo</label>
+      </div>
+
+      <span class="l">Filtro</span>
+      <div class="chips" role="radiogroup" aria-label="Filtro visual">
+        <input type="radio" name="filtro" id="f1" value="original" checked><label for="f1">Original</label>
+        <input type="radio" name="filtro" id="f2" value="pb"><label for="f2">P&amp;B Clássico</label>
+        <input type="radio" name="filtro" id="f3" value="sepia"><label for="f3">Sépia</label>
+      </div>
+
+      <span class="l">Fotos (até 5)</span>
+      <div class="pick">
+        <button type="button" class="btn" id="btnCam">📷 Câmera</button>
+        <button type="button" class="btn" id="btnGal">🖼️ Galeria</button>
+      </div>
+      <input type="file" id="inCam" accept="image/*" capture="environment" class="sr" tabindex="-1">
+      <input type="file" id="inGal" accept="image/*" multiple class="sr" tabindex="-1">
+      <div class="previews" id="previews"></div>
+      <p class="hint" id="hint">As fotos são ajustadas automaticamente antes do envio.</p>
+
+      <div class="progress" id="progress">
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="ptext" id="ptext"></div>
+      </div>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+      <button type="submit" class="btn gold full" id="btnSend" disabled>Enviar para o telão ✦</button>
+    </form>
+  </section>
+
+  <!-- RECADO -->
+  <section class="card hide" id="recadoCard">
+    <button type="button" class="back" data-home>← Voltar</button>
+    <h2>Deixe seu recado</h2>
+    <form id="formRecado" novalidate>
+      <label class="l" for="nome2">Seu nome</label>
+      <input type="text" id="nome2" maxlength="40" autocomplete="name" placeholder="Como você quer aparecer no telão">
+      <label class="l" for="recado">Seu recado</label>
+      <textarea id="recado" maxlength="140" placeholder="Ex.: Que vocês sejam muito felizes!"></textarea>
+      <div class="count"><span id="cnt">0</span>/140</div>
+      <div class="msg" id="msg2" role="status" aria-live="polite"></div>
+      <button type="submit" class="btn gold full" id="btnRecado">Enviar recado ✦</button>
+    </form>
+  </section>
+
+  <!-- SUCESSO -->
+  <section class="card success" id="successCard" aria-live="polite">
+    <div class="heart">♡</div>
+    <p class="big" id="successText"></p>
+    <p class="sub" id="successSub"></p>
+    <button type="button" class="btn gold full" id="btnMore">Voltar ao início</button>
+  </section>
+
+  <!-- SUGESTÕES -->
+  <section class="card">
+    <h2>O que você pode registrar?</h2>
+    <ul class="sug">
+      <li>Um abraço especial</li>
+      <li>A decoração</li>
+      <li>Um brinde</li>
+      <li>Uma dança</li>
+      <li>A mesa do bolo</li>
+      <li>Um detalhe bonito da festa</li>
+      <li>Uma foto com amigos ou familiares</li>
+      <li>Uma foto com os noivos, se eles quiserem participar</li>
+      <li>Um momento divertido em que as pessoas estejam cientes da foto</li>
+    </ul>
+    <button type="button" class="btn full" id="btnIdea">Estou sem ideia ✨</button>
+    <div class="idea" id="idea" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <div class="orn">✦ ✦ ✦</div>
+    Projeto desenvolvido por Sales Soluções
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO
+   >>> Cole aqui a URL do Web App (termina em /exec) <<<
+   ========================================================= */
+const CONFIG = {
+  WEB_APP_URL: 'COLE_AQUI_A_URL_DO_WEB_APP',
+  MAX_FILES: 5,
+  MAX_SIDE: 1280,       // maior lado em pixels
+  QUALITY: 0.8,         // qualidade JPEG
+  RETRIES: 3,           // tentativas por foto
+  TIMEOUT_MS: 45000
+};
+
+const FRASES = [
+  'Mostre esse momento do seu jeito.',
+  'Uma foto sua pode virar parte da festa.',
+  'A festa também está sendo contada por vocês.',
+  'Registre um momento especial desta noite.',
+  'Ajude a guardar essa lembrança.'
+];
+const IDEIAS = [
+  'Registre o detalhe mais bonito da decoração.',
+  'Faça uma foto com alguém que você conheceu hoje.',
+  'Mostre como está a sua mesa.',
+  'Registre o brinde da sua mesa.',
+  'Fotografe a pista de dança.',
+  'Faça uma foto com seus amigos.'
+];
+const SUCESSO = [
+  'Momento registrado com sucesso.',
+  'Mais uma lembrança guardada.',
+  'Essa foto já faz parte da história da noite.',
+  'Os noivos vão adorar receber esse momento.',
+  'Agora volte para a pista!'
+];
+
+const $ = (id) => document.getElementById(id);
+const pick = (arr, avoid) => {
+  if (arr.length < 2) return arr[0];
+  let v; do { v = arr[Math.floor(Math.random() * arr.length)]; } while (v === avoid);
+  return v;
+};
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } },
+  set(k,v){ try { localStorage.setItem(k, v); } catch(e){} }
+};
+
+let files = [];      // { file, url, status }
+let sending = false;
+
+$('frase').textContent = pick(FRASES);
+$('nome').value = $('nome2').value = store.get('album_nome');
+
+/* ---------- telas: início / fotos / recado / sucesso ---------- */
+function show(id){
+  ['homeCard','formCard','recadoCard','successCard'].forEach(c => $(c).classList.toggle('hide', c !== id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('goFoto').onclick = () => { $('nome').value = $('nome').value || $('nome2').value; show('formCard'); };
+$('goRecado').onclick = () => { $('nome2').value = $('nome2').value || $('nome').value; show('recadoCard'); };
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { if (!sending) show('homeCard'); });
+
+$('recado').addEventListener('input', () => { $('cnt').textContent = $('recado').value.length; });
+
+/* ---------- seleção de fotos ---------- */
+$('btnCam').onclick = () => $('inCam').click();
+$('btnGal').onclick = () => $('inGal').click();
+$('inCam').onchange = (e) => addFiles(e.target.files, e.target);
+$('inGal').onchange = (e) => addFiles(e.target.files, e.target);
+
+function currentFilter(){ return document.querySelector('input[name=filtro]:checked').value; }
+function currentMoment(){ return document.querySelector('input[name=momento]:checked').value; }
+
+document.querySelectorAll('input[name=filtro]').forEach(r => r.addEventListener('change', renderPreviews));
+
+function addFiles(list, input){
+  if (sending) return;
+  hideMsg();
+  let ignored = 0, notImage = 0;
+  for (const f of Array.from(list || [])) {
+    if (!f.type || !f.type.startsWith('image/')) { notImage++; continue; }
+    if (files.length >= CONFIG.MAX_FILES) { ignored++; continue; }
+    files.push({ file: f, url: URL.createObjectURL(f), status: '' });
+  }
+  input.value = '';
+  if (notImage) showMsg('Apenas imagens podem ser enviadas.', 'err');
+  else if (ignored) showMsg(`Você pode enviar até ${CONFIG.MAX_FILES} fotos por vez.`, 'err');
+  renderPreviews();
+}
+
+function renderPreviews(){
+  const box = $('previews');
+  box.textContent = '';
+  const fclass = { original:'', pb:'f-pb', sepia:'f-sepia' }[currentFilter()];
+  files.forEach((item, i) => {
+    const d = document.createElement('div'); d.className = 'pv';
+    const img = document.createElement('img'); img.src = item.url; img.alt = 'Pré-visualização';
+    if (fclass) img.className = fclass;
+    d.appendChild(img);
+    if (!sending) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×';
+      b.setAttribute('aria-label', 'Remover foto');
+      b.onclick = () => { URL.revokeObjectURL(item.url); files.splice(i, 1); renderPreviews(); };
+      d.appendChild(b);
+    }
+    if (item.status) { const s = document.createElement('div'); s.className = 'st'; s.textContent = item.status; d.appendChild(s); }
+    box.appendChild(d);
+  });
+  $('btnSend').disabled = sending || files.length === 0;
+  $('hint').textContent = files.length
+    ? `${files.length} de ${CONFIG.MAX_FILES} fotos selecionadas.`
+    : 'As fotos são ajustadas automaticamente antes do envio.';
+}
+
+/* ---------- compressão com Canvas ---------- */
+function loadImage(url){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Não foi possível ler esta imagem.'));
+    img.src = url;
+  });
+}
+
+async function compress(item){
+  const img = await loadImage(item.url);
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  if (!w0 || !h0) throw new Error('Imagem inválida.');
+  const scale = Math.min(1, CONFIG.MAX_SIDE / Math.max(w0, h0));
+  const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); // fundo para PNG transparente
+  ctx.drawImage(img, 0, 0, w, h);
+  let q = CONFIG.QUALITY, data = canvas.toDataURL('image/jpeg', q);
+  while (data.length > 2.8 * 1024 * 1024 * 4 / 3 && q > 0.5) { q -= 0.1; data = canvas.toDataURL('image/jpeg', q); }
+  canvas.width = canvas.height = 0; // libera memória
+  return data;
+}
+
+/* ---------- envio com tentativas ---------- */
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function postJSON(payload){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
+  try {
+    // Corpo em texto simples evita bloqueio de CORS no Apps Script.
+    const res = await fetch(CONFIG.WEB_APP_URL, { method:'POST', body: JSON.stringify(payload), signal: ctrl.signal });
+    if (!res.ok) throw Object.assign(new Error('Falha de conexão.'), { retry: true });
+    const data = await res.json();
+    if (!data.ok) {
+      const retry = /ocupado|instantes|interno/i.test(data.error || '');
+      throw Object.assign(new Error(data.error || 'Erro ao enviar.'), { retry });
+    }
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError' || err instanceof TypeError) err.retry = true;
+    throw err;
+  } finally { clearTimeout(t); }
+}
+
+async function sendWithRetry(payload, onTry){
+  let lastErr;
+  for (let i = 1; i <= CONFIG.RETRIES; i++) {
+    try { onTry(i); return await postJSON(payload); }
+    catch (err) {
+      lastErr = err;
+      if (!err.retry || i === CONFIG.RETRIES) break;
+      await sleep(1500 * Math.pow(2, i - 1) + Math.random() * 500); // backoff: ~1,5s, ~3s
+    }
+  }
+  if (lastErr && lastErr.retry) lastErr.message = 'Sem conexão estável. Tente novamente em instantes.';
+  throw lastErr;
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (sending || !files.length) return;
+  if (!CONFIG.WEB_APP_URL || CONFIG.WEB_APP_URL.startsWith('COLE_AQUI')) {
+    showMsg('O álbum ainda não foi configurado.', 'err'); return;
+  }
+  const name = $('nome').value.trim().slice(0, 40);
+  const message = '';
+  if (!name) { showMsg('Informe seu nome para aparecer no telão.', 'err'); $('nome').focus(); return; }
+  store.set('album_nome', name);
+
+  sending = true; hideMsg(); renderPreviews(); setLocked(true);
+  const moment = currentMoment(), filter = currentFilter();
+  const total = files.length;
+  let done = 0, failed = 0;
+  $('progress').classList.add('on');
+
+  for (let i = 0; i < files.length; i++) {
+    const item = files[i];
+    if (item.status === 'Enviada ✓') { done++; continue; }
+    const base = (i / total) * 100;
+    try {
+      setProgress(base + 5, `Preparando foto ${i + 1} de ${total}…`);
+      item.status = 'Preparando'; renderPreviews();
+      const image = await compress(item);
+      await sendWithRetry({ action:'upload', name, message, moment, filter, image }, (n) => {
+        item.status = n > 1 ? `Tentativa ${n}` : 'Enviando';
+        setProgress(base + 40 / total, `Enviando foto ${i + 1} de ${total}${n > 1 ? ` (tentativa ${n})` : ''}…`);
+        renderPreviews();
+      });
+      item.status = 'Enviada ✓'; done++;
+    } catch (err) {
+      item.status = 'Falhou'; failed++;
+      item.error = err.message;
+    }
+    renderPreviews();
+    setProgress(((i + 1) / total) * 100, `${done} de ${total} enviada(s)`);
+  }
+
+  sending = false; setLocked(false);
+
+  if (failed === 0) {
+    files.forEach(f => URL.revokeObjectURL(f.url));
+    files = []; renderPreviews();
+    $('progress').classList.remove('on');
+    showSuccess(done ? `${done > 1 ? done + ' fotos enviadas. Em instantes elas aparecem' : 'Em instantes ela aparece'} no telão.` : '');
+  } else {
+    // mantém só as que falharam para tentar de novo
+    files = files.filter(f => { if (f.status === 'Enviada ✓') { URL.revokeObjectURL(f.url); return false; } f.status = 'Falhou'; return true; });
+    renderPreviews();
+    const why = files[0] && files[0].error ? ` ${files[0].error}` : '';
+    showMsg(`${done ? done + ' foto(s) enviada(s). ' : ''}${failed} não foi(ram) enviada(s).${why} Toque em enviar para tentar de novo.`, 'err');
+  }
+});
+
+function setLocked(on){
+  ['btnCam','btnGal','nome'].forEach(id => $(id).disabled = on);
+  document.querySelectorAll('.chips input').forEach(r => r.disabled = on);
+  $('btnSend').textContent = on ? 'Enviando…' : 'Enviar para o telão ✦';
+  $('btnSend').disabled = on || files.length === 0;
+}
+function setProgress(pct, text){ $('barFill').style.width = Math.min(100, pct) + '%'; $('ptext').textContent = text; }
+function showMsg(text, type){ const m = $('msg'); m.textContent = text; m.className = 'msg on ' + type; }
+function hideMsg(){ $('msg').className = 'msg'; }
+
+let lastSuccess = '';
+function showSuccess(sub){
+  lastSuccess = pick(SUCESSO, lastSuccess);
+  $('successText').textContent = lastSuccess;
+  $('successSub').textContent = sub;
+  $('successCard').classList.add('on');
+  show('successCard');
+}
+$('btnMore').onclick = () => {
+  $('frase').textContent = pick(FRASES, $('frase').textContent);
+  show('homeCard');
+};
+
+/* ---------- envio do recado (só texto) ---------- */
+$('formRecado').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (sending) return;
+  const m2 = $('msg2'); m2.className = 'msg';
+  if (!CONFIG.WEB_APP_URL || CONFIG.WEB_APP_URL.startsWith('COLE_AQUI')) { m2.textContent = 'O álbum ainda não foi configurado.'; m2.className = 'msg on err'; return; }
+  const name = $('nome2').value.trim().slice(0, 40);
+  const message = $('recado').value.trim().slice(0, 140);
+  if (!name) { m2.textContent = 'Informe seu nome.'; m2.className = 'msg on err'; $('nome2').focus(); return; }
+  if (message.length < 2) { m2.textContent = 'Escreva seu recado.'; m2.className = 'msg on err'; $('recado').focus(); return; }
+  store.set('album_nome', name); $('nome').value = name;
+  sending = true; $('btnRecado').disabled = true; $('btnRecado').textContent = 'Enviando…';
+  try {
+    await sendWithRetry({ action:'upload', type:'recado', name, message }, () => {});
+    $('recado').value = ''; $('cnt').textContent = '0';
+    showSuccess('Seu recado vai aparecer no telão em instantes.');
+  } catch (err) {
+    m2.textContent = err.message || 'Não foi possível enviar.'; m2.className = 'msg on err';
+  } finally {
+    sending = false; $('btnRecado').disabled = false; $('btnRecado').textContent = 'Enviar recado ✦';
+  }
+});
+
+let lastIdea = '';
+$('btnIdea').onclick = () => {
+  lastIdea = pick(IDEIAS, lastIdea);
+  const el = $('idea'); el.classList.remove('on'); void el.offsetWidth;
+  el.textContent = lastIdea; el.classList.add('on');
+};
+
+renderPreviews();
+</script>
+</body>
+</html>

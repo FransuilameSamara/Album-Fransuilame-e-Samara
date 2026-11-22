@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#17251d">
+<title>Painel · Álbum ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --verde:#17251d; --verde-2:#1f3027; --ouro:#c9a86a; --ouro-claro:#e3cd9f;
+    --marfim:#f6f0e4; --texto:#e6e0d2; --suave:#9fab9e; --linha:rgba(201,168,106,.22);
+    --perigo:#e0806f; --ok:#9ccf95;
+    --serif:'Cormorant Garamond', Georgia, serif;
+    --sans:'Jost', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:#0f1913}
+  body{font-family:var(--sans);font-weight:300;color:var(--texto);background:linear-gradient(180deg,var(--verde) 0,#0f1913 700px);min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 30px}
+  h1{font-family:var(--serif);font-weight:500;color:var(--marfim);font-size:1.9rem}
+  h2{font-family:var(--serif);font-weight:500;color:var(--marfim);font-size:1.35rem;margin-bottom:12px}
+  .kick{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--ouro)}
+  .card{background:rgba(255,255,255,.035);border:1px solid var(--linha);border-radius:16px;padding:18px;margin-top:16px}
+  input, textarea, select{width:100%;font:inherit;font-weight:400;color:var(--marfim);background:rgba(0,0,0,.25);border:1px solid var(--linha);border-radius:10px;padding:11px 12px;outline:none}
+  input:focus, textarea:focus{border-color:var(--ouro)}
+  textarea{resize:vertical;min-height:60px}
+  label{display:block;font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--ouro);margin:12px 0 6px}
+  .btn{font:inherit;font-weight:500;font-size:.88rem;cursor:pointer;border-radius:10px;padding:9px 14px;border:1px solid var(--linha);background:transparent;color:var(--marfim);transition:background .2s, opacity .2s}
+  .btn:hover{background:rgba(255,255,255,.06)}
+  .btn.gold{background:linear-gradient(180deg,#d8bb80,#bf9c5b);color:#18261d;border-color:transparent}
+  .btn.danger{color:#f1b3a7;border-color:rgba(224,128,111,.45)}
+  .btn.danger:hover{background:rgba(224,128,111,.12)}
+  .btn.sm{padding:7px 10px;font-size:.8rem}
+  .btn:disabled{opacity:.45;cursor:wait}
+
+  #login{max-width:380px;margin:12vh auto 0;text-align:center}
+  #login .card{text-align:left}
+  .err{color:#f1b3a7;font-size:.88rem;margin-top:10px;min-height:1.2em}
+
+  .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .stat{background:rgba(0,0,0,.18);border:1px solid var(--linha);border-radius:12px;padding:12px}
+  .stat b{display:block;font-family:var(--serif);font-size:1.9rem;color:var(--ouro-claro);line-height:1}
+  .stat span{font-size:.75rem;color:var(--suave);letter-spacing:.08em}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:720px){.cols{grid-template-columns:1fr}}
+  .feat{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:.9rem;color:var(--suave)}
+  .feat img{width:54px;height:54px;object-fit:cover;border-radius:8px}
+
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tabs .btn.on{background:var(--ouro);color:#18261d;border-color:var(--ouro)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+  .item{background:rgba(0,0,0,.2);border:1px solid var(--linha);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .item.hidden{opacity:.62}
+  .item.featured{border-color:var(--ouro);box-shadow:0 0 0 1px var(--ouro)}
+  .thumb{position:relative;aspect-ratio:4/3;background:#0e1611}
+  .thumb{overflow:hidden}
+  .thumb.txt{display:grid;place-items:center;padding:16px 14px;text-align:center;background:radial-gradient(circle at 50% 30%, rgba(201,168,106,.16), transparent 70%), #13201a}
+  .thumb.txt p{font-family:var(--serif);font-style:italic;font-size:1.2rem;color:var(--marfim);line-height:1.2;overflow:hidden;max-height:100%}
+  .thumb a{position:absolute;inset:0}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .tag{position:absolute;top:8px;left:8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:99px;background:rgba(14,22,17,.82);color:var(--marfim)}
+  .tag.h{background:#5b3b35}
+  .tag.f{background:var(--ouro);color:#18261d;left:auto;right:8px}
+  .body{padding:10px 12px;flex:1}
+  .body b{font-family:var(--serif);font-size:1.15rem;color:var(--marfim);font-weight:500}
+  .body .m{font-size:.75rem;color:var(--ouro);letter-spacing:.06em}
+  .body p{font-size:.85rem;color:var(--texto);margin-top:4px;word-break:break-word}
+  .ops{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+  .ops .btn{flex:1}
+  .f-pb{filter:grayscale(1)} .f-sepia{filter:sepia(.75)}
+  .pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px;font-size:.9rem;color:var(--suave)}
+  .empty{text-align:center;color:var(--suave);padding:30px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#22362b;border:1px solid var(--ouro);color:var(--marfim);padding:10px 18px;border-radius:12px;opacity:0;transition:all .3s;pointer-events:none;z-index:9;font-size:.9rem}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  .toast.bad{border-color:var(--perigo)}
+  footer{text-align:center;font-size:.72rem;letter-spacing:.12em;color:#7f8a7f;margin-top:28px}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <section id="login">
+    <div class="kick">Álbum ao vivo</div>
+    <h1>Painel do administrador</h1>
+    <form class="card" id="loginForm">
+      <label for="pw">Senha</label>
+      <input type="password" id="pw" autocomplete="current-password" required>
+      <button class="btn gold" style="width:100%;margin-top:14px" id="btnLogin">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="app" class="hide">
+    <div class="top">
+      <div><div class="kick">Álbum ao vivo</div><h1>Painel</h1></div>
+      <div class="actions">
+        <button class="btn" id="btnReload">↻ Atualizar</button>
+        <button class="btn" id="btnRefresh" title="Recalcula contadores e limpa o cache">Recalcular dados</button>
+        <button class="btn" id="btnLogout">Sair</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="cols">
+      <form class="card" id="settingsForm">
+        <h2>Telão</h2>
+        <label for="notice">Aviso dos noivos</label>
+        <textarea id="notice" maxlength="160" placeholder="Ex.: O bolo será cortado às 23h!"></textarea>
+        <label for="footer">Texto do rodapé (ticker)</label>
+        <textarea id="footer" maxlength="260"></textarea>
+        <button class="btn gold" style="margin-top:12px" id="btnSave1">Salvar textos</button>
+      </form>
+      <form class="card" id="countForm">
+        <h2>Cronômetro</h2>
+        <label for="cLabel">Título</label>
+        <input type="text" id="cLabel" maxlength="40" placeholder="Ex.: Corte do bolo">
+        <label for="cTarget">Data e hora</label>
+        <input type="datetime-local" id="cTarget">
+        <div class="actions" style="margin-top:12px">
+          <button class="btn gold" id="btnSave2">Salvar cronômetro</button>
+          <button class="btn" type="button" id="btnClearCount">Desligar</button>
+        </div>
+        <div class="feat" id="featBox"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Fotos e recados recebidos</h2>
+      <div class="tabs" id="tabs">
+        <button class="btn sm on" data-view="all">Todas</button>
+        <button class="btn sm" data-view="visible">No telão</button>
+        <button class="btn sm" data-view="hidden">Ocultas</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="pager">
+        <button class="btn sm" id="prev">← Anterior</button>
+        <span id="pageInfo"></span>
+        <button class="btn sm" id="next">Próxima →</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>Projeto desenvolvido por Sales Soluções</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO
+   >>> Cole aqui a URL do Web App (termina em /exec) <<<
+   A senha NÃO fica aqui: ela é digitada e validada no Apps Script.
+   ========================================================= */
+const CONFIG = {
+  WEB_APP_URL: 'COLE_AQUI_A_URL_DO_WEB_APP',
+  TIMEOUT_MS: 30000
+};
+
+const $ = (id) => document.getElementById(id);
+const FCLASS = { original:'', pb:'f-pb', sepia:'f-sepia' };
+const ses = {
+  get(){ try { return sessionStorage.getItem('adm_pw') || ''; } catch(e){ return ''; } },
+  set(v){ try { v ? sessionStorage.setItem('adm_pw', v) : sessionStorage.removeItem('adm_pw'); } catch(e){} }
+};
+let PW = '', view = 'all', page = 1, pages = 1, settings = {}, busy = false;
+
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function toast(t, bad){ const x = $('toast'); x.textContent = t; x.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(x._t); x._t = setTimeout(() => x.className = 'toast', 2600); }
+
+async function api(action, extra){
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
+  try {
+    const res = await fetch(CONFIG.WEB_APP_URL, { method:'POST', signal: ctrl.signal,
+      body: JSON.stringify(Object.assign({ action, password: PW }, extra || {})) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Erro.');
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError' || err instanceof TypeError) throw new Error('Sem conexão. Tente de novo.');
+    throw err;
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- login ---------- */
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (CONFIG.WEB_APP_URL.startsWith('COLE_AQUI')) { $('loginErr').textContent = 'Configure a WEB_APP_URL no admin.html.'; return; }
+  PW = $('pw').value; $('btnLogin').disabled = true; $('loginErr').textContent = '';
+  try { await api('login'); ses.set(PW); openApp(); }
+  catch (err) { $('loginErr').textContent = err.message; PW = ''; }
+  finally { $('btnLogin').disabled = false; }
+});
+$('btnLogout').onclick = () => { ses.set(''); PW = ''; location.reload(); };
+
+function openApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
+
+/* ---------- carregar lista (paginada) ---------- */
+async function load(){
+  $('grid').textContent = ''; $('grid').appendChild(el('div', 'empty', 'Carregando…'));
+  try {
+    const d = await api('list', { view, page });
+    page = d.page; pages = d.pages; settings = d.settings || {};
+    renderStats(d.stats || {}); renderSettings(); renderGrid(d.items || []);
+    $('pageInfo').textContent = `Página ${page} de ${pages} · ${d.count} foto(s)`;
+    $('prev').disabled = page <= 1; $('next').disabled = page >= pages;
+  } catch (err) {
+    if (/senha/i.test(err.message)) { ses.set(''); location.reload(); return; }
+    $('grid').textContent = ''; $('grid').appendChild(el('div', 'empty', err.message));
+  }
+}
+
+function renderStats(st){
+  const box = $('stats'); box.textContent = '';
+  [['Fotos recebidas', st.total], ['Chegada', st.chegada], ['Cerimônia', st.cerimonia], ['Festa / Pista', st.festa], ['Mesa do Bolo', st.bolo], ['Recados', st.recados]]
+    .forEach(([l, v]) => { const s = el('div', 'stat'); s.append(el('b', '', String(v || 0)), el('span', '', l)); box.appendChild(s); });
+}
+
+function toLocalInput(iso){
+  if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return '';
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function renderSettings(){
+  $('notice').value = settings.notice || '';
+  $('footer').value = settings.footer || '';
+  $('cLabel').value = settings.countdownLabel || '';
+  $('cTarget').value = toLocalInput(settings.countdownTarget);
+  const fb = $('featBox'); fb.textContent = '';
+  if (settings.featuredId) {
+    fb.append(el('span', '', '✦ Há uma foto em destaque no telão.'));
+    const b = el('button', 'btn sm', 'Remover destaque'); b.type = 'button';
+    b.onclick = () => act('unfeature', {}, 'Destaque removido.'); fb.appendChild(b);
+  }
+}
+
+function renderGrid(items){
+  const g = $('grid'); g.textContent = '';
+  if (!items.length) { g.appendChild(el('div', 'empty', 'Nenhuma foto aqui ainda.')); return; }
+  items.forEach(it => {
+    const c = el('div', 'item' + (it.visible ? '' : ' hidden') + (it.featured ? ' featured' : ''));
+    const isMsg = it.type === 'recado';
+    const th = el('div', 'thumb' + (isMsg ? ' txt' : ''));
+    if (isMsg) th.appendChild(el('p', '', '“' + it.message + '”'));
+    else {
+      const a = el('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener';
+      const img = el('img', FCLASS[it.filter] || ''); img.loading = 'lazy'; img.src = it.thumb; img.alt = '';
+      a.appendChild(img); th.appendChild(a);
+    }
+    th.appendChild(el('span', 'tag' + (it.visible ? '' : ' h'), it.visible ? 'No telão' : 'Oculta'));
+    if (it.featured) th.appendChild(el('span', 'tag f', 'Destaque'));
+    const body = el('div', 'body');
+    const when = it.createdAt ? new Date(it.createdAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+    body.append(el('b', '', it.name), el('div', 'm', `${it.momentLabel} · ${when}`));
+    if (it.message && !isMsg) body.appendChild(el('p', '', '“' + it.message + '”'));
+    const ops = el('div', 'ops');
+    const vis = el('button', 'btn sm' + (it.visible ? '' : ' gold'), it.visible ? 'Ocultar' : 'Mostrar');
+    const what = isMsg ? 'Recado' : 'Foto';
+    vis.onclick = () => act(it.visible ? 'hide' : 'show', { id: it.id }, it.visible ? what + ' ocultado(a) do telão.' : what + ' de volta ao telão.');
+    const fe = el('button', 'btn sm', it.featured ? 'Tirar destaque' : 'Destacar');
+    fe.onclick = () => act(it.featured ? 'unfeature' : 'feature', { id: it.id }, it.featured ? 'Destaque removido.' : 'Foto destacada no telão.');
+    const del = el('button', 'btn sm danger', 'Excluir');
+    del.title = 'Excluir definitivamente';
+    del.onclick = () => {
+      if (!confirm(`Excluir DEFINITIVAMENTE ${isMsg ? 'o recado' : 'a foto'} de "${it.name}"?\n\nSe quiser só tirar do telão, use "Ocultar".`)) return;
+      act('delete', { id: it.id, confirm: true }, isMsg ? 'Recado excluído.' : 'Foto excluída.');
+    };
+    if (isMsg) ops.append(vis, del); else ops.append(vis, fe, del);
+    c.append(th, body, ops);
+    g.appendChild(c);
+  });
+}
+
+async function act(action, extra, okMsg){
+  if (busy) return; busy = true;
+  document.querySelectorAll('.ops .btn, #featBox .btn').forEach(b => b.disabled = true);
+  try { await api(action, extra); toast(okMsg); await load(); }
+  catch (err) { toast(err.message, true); document.querySelectorAll('.ops .btn').forEach(b => b.disabled = false); }
+  finally { busy = false; }
+}
+
+/* ---------- configurações ---------- */
+async function saveSettings(extra, msg){
+  const payload = Object.assign({
+    notice: $('notice').value, footer: $('footer').value,
+    countdownLabel: $('cLabel').value,
+    countdownTarget: $('cTarget').value ? new Date($('cTarget').value).toISOString() : ''
+  }, extra || {});
+  try { const d = await api('saveSettings', payload); settings = Object.assign(settings, d.settings); renderSettings(); toast(msg); }
+  catch (err) { toast(err.message, true); }
+}
+$('settingsForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Textos salvos. O telão atualiza em instantes.'); });
+$('countForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Cronômetro salvo.'); });
+$('btnClearCount').onclick = () => { $('cTarget').value = ''; saveSettings({ countdownTarget: '' }, 'Cronômetro desligado.'); };
+
+/* ---------- navegação ---------- */
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-view]'); if (!b) return;
+  document.querySelectorAll('#tabs .btn').forEach(x => x.classList.toggle('on', x === b));
+  view = b.dataset.view; page = 1; load();
+});
+$('prev').onclick = () => { if (page > 1) { page--; load(); } };
+$('next').onclick = () => { if (page < pages) { page++; load(); } };
+$('btnReload').onclick = load;
+$('btnRefresh').onclick = async () => {
+  $('btnRefresh').disabled = true;
+  try { await api('refresh'); toast('Dados recalculados.'); await load(); }
+  catch (err) { toast(err.message, true); }
+  finally { $('btnRefresh').disabled = false; }
+};
+
+/* sessão aberta nesta aba */
+PW = ses.get();
+if (PW) openApp();
+</script>
+</body>
+</html>

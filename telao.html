@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17251d">
+<title>Telão · Fransuilame & Samara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --verde:#17251d; --verde-2:#21352a; --ouro:#c9a86a; --ouro-claro:#e3cd9f;
+    --marfim:#f6f0e4; --texto:#eae3d4; --suave:#b5bdb2;
+    --serif:'Cormorant Garamond', Georgia, serif;
+    --sans:'Jost', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --ticker:clamp(46px, 6.2vh, 72px);
+    --fade:1100ms;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0c130f;color:var(--texto);font-family:var(--sans);font-weight:300}
+  body.idle{cursor:none}
+
+  #stage{position:fixed;inset:0;bottom:var(--ticker);overflow:hidden;background:var(--verde)}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity var(--fade) ease}
+  .slide.on{opacity:1}
+  .slide.off{opacity:0}
+
+  /* fundo com a própria foto: blur + escurecimento (sem barras pretas) */
+  .bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(38px) brightness(.42) saturate(1.1);transform:scale(1.08)}
+  .bg.f-pb{filter:blur(38px) brightness(.42) grayscale(1)}
+  .bg.f-sepia{filter:blur(38px) brightness(.42) sepia(.75)}
+  .shade{position:absolute;inset:0;background:linear-gradient(90deg, rgba(10,16,12,.55) 0%, rgba(10,16,12,0) 45%), linear-gradient(0deg, rgba(10,16,12,.5), rgba(10,16,12,0) 35%)}
+
+  .single .photo{
+    position:absolute;left:50%;top:50%;max-width:calc(100% - 6vw);max-height:calc(100% - 7vh);
+    transform:translate(-50%,-50%) scale(1);border-radius:10px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(227,205,159,.18);
+    animation:kb 14s ease-out forwards;
+  }
+  @keyframes kb{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.035)}}
+  .single.is-new .photo{animation:pop 1.2s ease-out, kb 14s ease-out 1.2s forwards}
+  @keyframes pop{from{transform:translate(-50%,-50%) scale(1.07);opacity:.2}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  .f-pb{filter:grayscale(1) contrast(1.05)}
+  .f-sepia{filter:sepia(.75) contrast(1.02)}
+
+  .info{
+    position:absolute;left:3.2vw;bottom:4vh;max-width:min(38vw, 620px);
+    background:rgba(14,22,17,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(201,168,106,.28);border-radius:16px;padding:2.2vh 1.8vw;
+  }
+  .badge{
+    display:inline-block;font-size:clamp(11px,1.15vh,15px);letter-spacing:.22em;text-transform:uppercase;
+    color:var(--verde);background:var(--ouro-claro);padding:.45em 1em;border-radius:99px;margin-bottom:1.2vh;font-weight:500;
+  }
+  .badge.new{background:var(--marfim);animation:glow 2.4s ease-in-out infinite}
+  .badge.feat{background:linear-gradient(90deg,#d8bb80,#f0dcae)}
+  @keyframes glow{50%{box-shadow:0 0 0 6px rgba(246,240,228,.12)}}
+  .info h2{font-family:var(--serif);font-weight:500;color:var(--marfim);font-size:clamp(26px,4.2vh,56px);line-height:1.05}
+  .info .meta{font-size:clamp(12px,1.5vh,19px);letter-spacing:.14em;text-transform:uppercase;color:var(--ouro);margin-top:.6vh}
+  .info .rec{font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.6vh,34px);color:var(--texto);margin-top:1.2vh;line-height:1.25}
+
+  /* mosaico */
+  /* deixa livre o topo (marca) e a lateral direita (QR Code) */
+  .mosaic .grid{position:absolute;top:11vh;bottom:3vh;left:3vw;right:calc(2.4vw + clamp(120px,19vh,230px) + 2.2vh + 1.6vw);display:grid;gap:1.2vw}
+  .mosaic .grid.m3{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr}
+  .mosaic .grid.m3 .tile:first-child{grid-row:1 / 3}
+  .mosaic .grid.m4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .tile{position:relative;overflow:hidden;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);background:#0e1611;opacity:0;animation:tin .9s ease forwards}
+  .tile:nth-child(2){animation-delay:.15s}.tile:nth-child(3){animation-delay:.3s}.tile:nth-child(4){animation-delay:.45s}
+  @keyframes tin{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+  .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:3vh 1.2vw 1.4vh;background:linear-gradient(0deg, rgba(10,16,12,.85), transparent)}
+  .tile .cap b{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(18px,2.6vh,34px);color:var(--marfim)}
+  .tile .cap span{font-size:clamp(10px,1.25vh,16px);letter-spacing:.16em;text-transform:uppercase;color:var(--ouro)}
+
+  /* telas intermediárias */
+  .inter{display:grid;place-items:center;text-align:center;background:
+      radial-gradient(900px 500px at 50% 30%, rgba(201,168,106,.14), transparent 65%),
+      linear-gradient(180deg, var(--verde), #0f1913)}
+  .inter .box{max-width:76vw;animation:rise 1.2s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .orn{color:var(--ouro);letter-spacing:.6em;font-size:clamp(14px,1.8vh,22px)}
+  .kick{font-size:clamp(13px,1.8vh,22px);letter-spacing:.35em;text-transform:uppercase;color:var(--ouro);margin:2.4vh 0 1vh}
+  .big{font-family:var(--serif);font-weight:500;color:var(--marfim);font-size:clamp(40px,8.5vh,120px);line-height:1.08}
+  .big.it{font-style:italic;font-size:clamp(36px,7vh,100px)}
+  .num{font-family:var(--serif);font-weight:600;color:var(--ouro-claro);font-size:clamp(80px,20vh,260px);line-height:1}
+  .sub{font-size:clamp(16px,2.6vh,32px);color:var(--suave);margin-top:1.6vh}
+  .moments{margin:3vh auto 0;display:grid;gap:1.8vh;width:min(62vw,900px);text-align:left}
+  .mrow{display:grid;grid-template-columns:14vw 1fr 7vw;align-items:center;gap:1.4vw;font-size:clamp(18px,2.8vh,36px)}
+  .mrow .lab{font-family:var(--serif);color:var(--marfim)}
+  .mrow .tr{height:1.2vh;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .mrow .tr i{display:block;height:100%;background:linear-gradient(90deg,var(--ouro),var(--ouro-claro));width:0;transition:width 1.4s ease .3s}
+  .mrow .v{text-align:right;color:var(--ouro-claro);font-weight:400}
+  .recado .quote{font-family:var(--serif);font-style:italic;color:var(--marfim);line-height:1.15;margin-top:3vh;font-size:clamp(40px,7.5vh,104px)}
+  .recado .quote.long{font-size:clamp(32px,5.6vh,78px)}
+  .recado .who{font-family:var(--serif);color:var(--ouro-claro);font-size:clamp(24px,4vh,54px);margin-top:3.5vh}
+  .recado .badge{margin:2.4vh 0 0}
+  .welcome .qrbig{margin:4vh auto 0;background:#fff;padding:1.6vh;border-radius:16px;width:max-content}
+  .welcome .qrbig canvas{display:block;width:min(30vh,320px);height:min(30vh,320px)}
+
+  /* marca */
+  .brand{position:fixed;top:2.6vh;left:3vw;display:flex;align-items:center;gap:1vw;z-index:5;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .mono{width:clamp(40px,6vh,72px);height:clamp(40px,6vh,72px);border-radius:50%;border:1px solid rgba(227,205,159,.6);display:grid;place-items:center;font-family:var(--serif);color:var(--ouro-claro);font-size:clamp(16px,2.4vh,28px);background:rgba(14,22,17,.45)}
+  .brand .n{font-family:var(--serif);font-size:clamp(18px,2.8vh,34px);color:var(--marfim)}
+  .brand .k{font-size:clamp(10px,1.2vh,14px);letter-spacing:.3em;text-transform:uppercase;color:var(--ouro)}
+
+  /* QR fixo */
+  .qr{position:fixed;right:2.4vw;bottom:calc(var(--ticker) + 3vh);z-index:6;background:#fff;border-radius:14px;padding:1.1vh 1.1vh .8vh;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+  .qr canvas{display:block;width:clamp(120px,19vh,230px);height:clamp(120px,19vh,230px)}
+  .qr div{font-size:clamp(11px,1.45vh,18px);color:#17251d;font-weight:500;letter-spacing:.06em;margin-top:.5vh}
+  body.is-welcome .qr{display:none}
+
+  /* ticker */
+  .ticker{position:fixed;left:0;right:0;bottom:0;height:var(--ticker);display:flex;align-items:center;background:linear-gradient(180deg,#1c2d23,#13201a);border-top:1px solid rgba(201,168,106,.35);z-index:7}
+  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:46vw;transition:opacity .5s}
+  .chip.fade{opacity:0}
+  .chip .ic{font-size:1.1em}
+  .chip span.t{overflow:hidden;text-overflow:ellipsis}
+  .track{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+  .move{display:inline-flex;white-space:nowrap;animation:tick var(--dur,40s) linear infinite;font-size:clamp(15px,2.2vh,28px);color:var(--marfim)}
+  .move span{padding-right:4vw}
+  @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  .status{position:fixed;top:2.4vh;right:2.4vw;z-index:8;font-size:clamp(11px,1.3vh,15px);letter-spacing:.12em;color:var(--suave);background:rgba(14,22,17,.6);padding:.5em 1em;border-radius:99px;display:none}
+  .status.on{display:block}
+  .help{position:fixed;inset:auto 0 calc(var(--ticker) + 2vh) 0;margin:auto;width:max-content;z-index:9;background:rgba(14,22,17,.85);border:1px solid rgba(201,168,106,.4);padding:1vh 1.4vw;border-radius:12px;font-size:clamp(12px,1.5vh,18px);color:var(--texto);transition:opacity .6s}
+  .help.hide{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div class="brand">
+    <div class="mono">F&amp;S</div>
+    <div><div class="k">Álbum ao vivo</div><div class="n">Fransuilame &amp; Samara</div></div>
+  </div>
+
+  <div class="qr" id="qrBox"><canvas id="qr" width="10" height="10" aria-label="QR Code para enviar fotos"></canvas><div>Envie sua foto</div></div>
+
+  <div class="ticker">
+    <div class="chip" id="chip"><span class="ic" id="chipIc">✦</span><span class="t" id="chipTx"></span></div>
+    <div class="track"><div class="move" id="move"></div></div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="help" id="help">Pressione <b>F</b> para tela cheia · <b>Espaço</b> pausa · <b>← →</b> navega</div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO DO TELÃO
+   ========================================================= */
+const CONFIG = {
+  // >>> URL do Web App do Apps Script (termina em /exec) <<<
+  WEB_APP_URL: 'COLE_AQUI_A_URL_DO_WEB_APP',
+
+  // >>> Link usado no QR Code (endereço do index.html publicado) <<<
+  // Ex.: 'https://seuusuario.github.io/album-casamento/'
+  UPLOAD_URL: 'COLE_AQUI_O_LINK_DO_SITE_DOS_CONVIDADOS',
+
+  POLL_MS: 25000,          // intervalo normal de atualização
+  MAX_BACKOFF_MS: 120000,  // espera máxima após falhas
+  FETCH_TIMEOUT_MS: 15000,
+  DUR: { single: 9000, featured: 12000, mosaic: 11000, inter: 7000, recado: 9000, welcome: 20000 },
+  INTER_EVERY: 7,          // a cada N slides, uma tela intermediária
+  MOSAIC_EVERY: 4,         // a cada N slides, um mosaico
+  FEATURED_EVERY: 6,       // a cada N slides, a foto em destaque
+  RECADO_EVERY: 5,         // a cada N slides, um recado (só texto)
+  CHIP_MS: 8000            // troca do aviso no rodapé
+};
+
+const FRASES = [
+  'Cada foto guarda um pedacinho desta noite.',
+  'Quem será o próximo a aparecer?',
+  'A festa também está sendo contada por vocês.',
+  'Continue compartilhando seus melhores momentos.',
+  'Sorria: você pode estar no próximo slide.',
+  'A próxima lembrança pode ser a sua.'
+];
+const MOMENT_LABEL = { chegada:'Chegada', cerimonia:'Cerimônia', festa:'Festa / Pista', bolo:'Mesa do Bolo' };
+const SELOS = { chegada:['Sorriso registrado'], cerimonia:['Momento da noite'], festa:['Clima de festa','Na pista'], bolo:['Detalhe especial'] };
+const FCLASS = { original:'', pb:'f-pb', sepia:'f-sepia' };
+const URL_OK = /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+=w\d+$/;
+
+/* ---------- utilidades ---------- */
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const hhmm = (d) => d.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+const pad = (n) => String(n).padStart(2, '0');
+
+/* ---------- estado ---------- */
+const S = {
+  photos: [], messages: [], msgPtr: 0, featured: null, notice: '', footer: '', countdown: {}, total: 0, moments: {},
+  newQueue: [], seen: new Set(store.get('telao_seen', [])), firstRun: store.get('telao_seen', null) === null,
+  ptr: 0, step: 0, interIdx: 0, history: [], current: null, paused: false, timer: null, token: 0,
+  fails: 0, bad: new Map(), badStreak: 0
+};
+
+/* =========================================================
+   CACHE DE IMAGENS (new Image) + pré-carregamento
+   ========================================================= */
+const imgCache = new Map();
+function preload(url){
+  const hit = imgCache.get(url);
+  if (hit) { hit.t = Date.now(); return hit.p; }
+  const img = new Image();
+  img.decoding = 'async';
+  const entry = { img, t: Date.now() };
+  entry.p = new Promise((res, rej) => {
+    img.onload = () => res(img);
+    img.onerror = () => { imgCache.delete(url); rej(new Error('img')); };
+  });
+  entry.p.catch(() => {});
+  img.src = url;
+  imgCache.set(url, entry);
+  if (imgCache.size > 90) { // remove as mais antigas
+    [...imgCache.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, 20).forEach(([k]) => imgCache.delete(k));
+  }
+  return entry.p;
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+function isBad(p){ const t = S.bad.get(p.id); return t && Date.now() - t < 120000; }
+function preloadUpcoming(){
+  const list = usable(); if (!list.length) return;
+  S.newQueue.filter(p => !p.isMsg).slice(0, 2).forEach(p => preload(p.url));
+  for (let k = 0; k < 4; k++) preload(list[(S.ptr + k) % list.length].url);
+}
+function usable(){ return S.photos.filter(p => !isBad(p)); }
+
+/* =========================================================
+   DADOS: busca controlada + última lista válida
+   ========================================================= */
+async function fetchFeed(){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(CONFIG.WEB_APP_URL + '?action=feed&_=' + Date.now(), { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error('http');
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.photos)) throw new Error('dados');
+    return data;
+  } finally { clearTimeout(t); }
+}
+
+function cleanPhoto(p){
+  if (!p || typeof p.id !== 'string' || !URL_OK.test(p.url || '')) return null;
+  return {
+    id: p.id, url: p.url,
+    name: String(p.name || 'Convidado').slice(0, 40),
+    message: String(p.message || '').slice(0, 140),
+    moment: MOMENT_LABEL[p.moment] ? p.moment : 'festa',
+    filter: FCLASS[p.filter] !== undefined ? p.filter : 'original',
+    createdAt: p.createdAt || ''
+  };
+}
+
+function cleanMsg(m){
+  if (!m || typeof m.id !== 'string' || !m.message) return null;
+  return { id: m.id, isMsg: true, name: String(m.name || 'Convidado').slice(0, 40), message: String(m.message).slice(0, 140), createdAt: m.createdAt || '' };
+}
+
+function applyFeed(data, fromCache){
+  const photos = data.photos.map(cleanPhoto).filter(Boolean);
+  const messages = (Array.isArray(data.messages) ? data.messages : []).map(cleanMsg).filter(Boolean);
+  const ids = new Set(photos.map(p => p.id).concat(messages.map(m => m.id)));
+
+  if (!fromCache) {
+    // fotos e recados novos -> fila do próximo slide (mais antigos primeiro)
+    const all = photos.concat(messages).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    const fresh = all.filter(p => !S.seen.has(p.id));
+    if (S.firstRun) { all.forEach(p => S.seen.add(p.id)); S.firstRun = false; }
+    else {
+      fresh.reverse().forEach(p => {
+        S.seen.add(p.id);
+        if (S.newQueue.length < 8) S.newQueue.push(p);
+      });
+    }
+    store.set('telao_seen', [...S.seen].slice(-400));
+  }
+  // remove da fila o que foi ocultado
+  S.newQueue = S.newQueue.filter(p => ids.has(p.id));
+
+  S.photos = photos;
+  S.messages = messages;
+  S.featured = data.featured ? cleanPhoto(data.featured) : null;
+  S.notice = String(data.notice || '');
+  S.countdown = data.countdown || {};
+  S.total = Number(data.total) || photos.length;
+  S.moments = data.moments || {};
+  setFooter(String(data.footer || ''));
+  if (!fromCache) store.set('telao_feed', data);
+
+  // se a foto na tela foi ocultada/excluída, troca na hora
+  const cur = S.current;
+  if (cur && cur.photos && cur.photos.some(p => !ids.has(p.id) && !(S.featured && S.featured.id === p.id))) advance(1);
+  else if (cur && cur.msg && !ids.has(cur.msg.id)) advance(1);
+  else if (cur && cur.type === 'welcome' && photos.length) advance(1);
+}
+
+async function poll(){
+  try {
+    const data = await fetchFeed();
+    applyFeed(data, false);
+    S.fails = 0; setStatus('');
+  } catch (err) {
+    S.fails++;
+    setStatus(S.photos.length ? 'Reconectando… exibindo as últimas fotos' : 'Aguardando conexão…');
+  }
+  const wait = S.fails ? Math.min(CONFIG.MAX_BACKOFF_MS, 15000 * Math.pow(2, S.fails - 1)) : CONFIG.POLL_MS;
+  setTimeout(poll, wait);
+}
+function setStatus(t){ const s = $('status'); s.textContent = t; s.classList.toggle('on', !!t); }
+
+/* =========================================================
+   PROGRAMAÇÃO DOS SLIDES
+   ========================================================= */
+function nextPhoto(){
+  const list = usable(); if (!list.length) return null;
+  const p = list[S.ptr % list.length]; S.ptr = (S.ptr + 1) % list.length; return p;
+}
+
+function nextMsg(){ const m = S.messages[S.msgPtr % S.messages.length]; S.msgPtr++; return m; }
+
+function planNext(){
+  if (S.newQueue.length) {
+    const it = S.newQueue.shift();
+    return it.isMsg ? { type:'recado', msg: it, isNew:true } : { type:'single', photos:[it], isNew:true };
+  }
+  const list = usable();
+  S.step++;
+  if (!list.length) {
+    if (S.messages.length && S.step % 2) return { type:'recado', msg: nextMsg() };
+    return S.badStreak > 3 && S.photos.length ? { type:'inter', kind:'chamada' } : { type:'welcome' };
+  }
+
+  if (S.step % CONFIG.INTER_EVERY === 0) return planInter();
+  if (S.featured && S.step % CONFIG.FEATURED_EVERY === 0) return { type:'featured', photos:[S.featured] };
+  if (S.messages.length && S.step % CONFIG.RECADO_EVERY === 0) return { type:'recado', msg: nextMsg() };
+  if (list.length >= 4 && S.step % CONFIG.MOSAIC_EVERY === 0) {
+    const n = list.length >= 6 && Math.random() < .5 ? 4 : 3;
+    const ps = []; for (let i = 0; i < n; i++) ps.push(nextPhoto());
+    return { type:'mosaic', photos: ps };
+  }
+  return { type:'single', photos:[nextPhoto()] };
+}
+
+function planInter(){
+  const kinds = ['frase', 'relogio', 'contador', 'chamada', 'momentos'];
+  if (S.notice) kinds.push('aviso');
+  if (countdownInfo()) kinds.push('cronometro');
+  const kind = kinds[S.interIdx++ % kinds.length];
+  return { type:'inter', kind, text: kind === 'frase' ? rnd(FRASES) : '' };
+}
+
+async function advance(dir){
+  clearTimeout(S.timer);
+  const my = ++S.token;
+  let plan;
+  if (dir === -1 && S.history.length > 1) { S.history.pop(); plan = S.history[S.history.length - 1]; }
+  else { plan = planNext(); S.history.push(plan); if (S.history.length > 30) S.history.shift(); }
+
+  // garante que as imagens estão carregadas antes de mostrar
+  if (plan.photos) {
+    try { await timeout(Promise.all(plan.photos.map(p => preload(p.url))), 9000); S.badStreak = 0; }
+    catch (err) {
+      if (my !== S.token) return;
+      plan.photos.forEach(p => { if (!imgCache.has(p.url)) S.bad.set(p.id, Date.now()); });
+      S.badStreak++;
+      S.history.pop();
+      S.timer = setTimeout(() => advance(1), 300);
+      return;
+    }
+  }
+  if (my !== S.token) return; // outra troca começou nesse meio-tempo
+
+  render(plan);
+  preloadUpcoming();
+  if (!S.paused) S.timer = setTimeout(() => advance(1), CONFIG.DUR[plan.type] || 8000);
+}
+
+/* =========================================================
+   RENDERIZAÇÃO (sempre textContent — nunca innerHTML com dados)
+   ========================================================= */
+function render(plan){
+  const stage = $('stage');
+  const node = plan.type === 'single' || plan.type === 'featured' ? buildSingle(plan)
+            : plan.type === 'mosaic' ? buildMosaic(plan)
+            : plan.type === 'recado' ? buildRecado(plan)
+            : plan.type === 'welcome' ? buildWelcome() : buildInter(plan);
+  stage.appendChild(node);
+  requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('on')));
+  const old = [...stage.children].filter(c => c !== node);
+  old.forEach(o => { o.classList.remove('on'); o.classList.add('off'); setTimeout(() => o.remove(), 1300); });
+  S.current = plan;
+  document.body.classList.toggle('is-welcome', plan.type === 'welcome');
+  tickLive();
+}
+
+function seloFor(p, plan){
+  if (plan.isNew) return { t:'Acabou de chegar', c:'new' };
+  if (plan.type === 'featured') return { t:'✦ Destaque', c:'feat' };
+  const opts = SELOS[p.moment] || SELOS.festa;
+  return { t: opts[(p.id.charCodeAt(p.id.length - 1) || 0) % opts.length], c:'' };
+}
+
+function buildSingle(plan){
+  const p = plan.photos[0];
+  const s = el('div', 'slide single' + (plan.isNew ? ' is-new' : ''));
+  const bg = el('div', 'bg ' + FCLASS[p.filter]); bg.style.backgroundImage = 'url("' + p.url + '")';
+  const img = el('img', 'photo ' + FCLASS[p.filter]); img.src = p.url; img.alt = '';
+  const info = el('div', 'info');
+  const selo = seloFor(p, plan);
+  info.appendChild(el('span', 'badge ' + selo.c, selo.t));
+  info.appendChild(el('h2', '', p.name));
+  const when = p.createdAt ? ' · ' + hhmm(new Date(p.createdAt)) : '';
+  info.appendChild(el('div', 'meta', MOMENT_LABEL[p.moment] + when));
+  if (p.message) info.appendChild(el('p', 'rec', '“' + p.message + '”'));
+  s.append(bg, el('div', 'shade'), img, info);
+  return s;
+}
+
+function buildMosaic(plan){
+  const s = el('div', 'slide mosaic');
+  const bg = el('div', 'bg'); bg.style.backgroundImage = 'url("' + plan.photos[0].url + '")';
+  const grid = el('div', 'grid m' + plan.photos.length);
+  plan.photos.forEach(p => {
+    const t = el('div', 'tile');
+    const img = el('img', FCLASS[p.filter]); img.src = p.url; img.alt = '';
+    const cap = el('div', 'cap'); cap.append(el('b', '', p.name), el('span', '', MOMENT_LABEL[p.moment]));
+    t.append(img, cap); grid.appendChild(t);
+  });
+  s.append(bg, grid);
+  return s;
+}
+
+function buildInter(plan){
+  const s = el('div', 'slide inter');
+  const b = el('div', 'box');
+  b.appendChild(el('div', 'orn', '✦ ✦ ✦'));
+  switch (plan.kind) {
+    case 'frase':
+      b.appendChild(el('p', 'big it', plan.text)); break;
+    case 'relogio': {
+      b.appendChild(el('div', 'kick', 'Agora são'));
+      const n = el('div', 'num'); n.dataset.live = 'clock'; b.appendChild(n);
+      b.appendChild(el('div', 'sub', 'e a festa continua ✦')); break;
+    }
+    case 'contador':
+      b.appendChild(el('div', 'kick', 'Já compartilhamos'));
+      b.appendChild(el('div', 'num', String(S.total)));
+      b.appendChild(el('div', 'sub', S.total === 1 ? 'momento desta celebração' : 'momentos desta celebração')); break;
+    case 'momentos': {
+      b.appendChild(el('div', 'kick', 'A noite até agora'));
+      const box = el('div', 'moments');
+      const max = Math.max(1, ...Object.keys(MOMENT_LABEL).map(k => S.moments[k] || 0));
+      Object.keys(MOMENT_LABEL).forEach(k => {
+        const v = S.moments[k] || 0;
+        const r = el('div', 'mrow'); const tr = el('div', 'tr'); const i = el('i'); tr.appendChild(i);
+        r.append(el('div', 'lab', MOMENT_LABEL[k]), tr, el('div', 'v', v + (v === 1 ? ' foto' : ' fotos')));
+        box.appendChild(r);
+        setTimeout(() => { i.style.width = (v / max * 100) + '%'; }, 60);
+      });
+      b.appendChild(box); break;
+    }
+    case 'aviso':
+      b.appendChild(el('div', 'kick', 'Recado dos noivos'));
+      b.appendChild(el('p', 'big', S.notice)); break;
+    case 'cronometro': {
+      const c = countdownInfo();
+      b.appendChild(el('div', 'kick', c ? c.label : ''));
+      const n = el('div', 'num'); n.dataset.live = 'countdown'; b.appendChild(n); break;
+    }
+    default: // chamada
+      b.appendChild(el('div', 'kick', 'Sua foto pode aparecer aqui'));
+      b.appendChild(el('p', 'big it', 'Aponte a câmera para o QR Code'));
+      b.appendChild(el('div', 'sub', 'e compartilhe seus melhores momentos'));
+  }
+  s.appendChild(b);
+  return s;
+}
+
+function buildRecado(plan){
+  const m = plan.msg;
+  const s = el('div', 'slide inter recado');
+  const b = el('div', 'box');
+  b.append(el('div', 'orn', '✦ ✦ ✦'),
+           el('span', 'badge' + (plan.isNew ? ' new' : ''), plan.isNew ? 'Acabou de chegar' : 'Recado para os noivos'),
+           el('p', 'quote' + (m.message.length > 80 ? ' long' : ''), '“' + m.message + '”'),
+           el('div', 'who', '— ' + m.name));
+  s.appendChild(b);
+  return s;
+}
+
+function buildWelcome(){
+  const s = el('div', 'slide inter welcome');
+  const b = el('div', 'box');
+  b.append(el('div', 'orn', '✦ ✦ ✦'), el('div', 'kick', 'Sejam bem-vindos'),
+           el('p', 'big', 'Fransuilame & Samara'),
+           el('div', 'sub', 'Seja o primeiro a compartilhar um momento desta noite'));
+  const q = el('div', 'qrbig'); const c = el('canvas'); c.width = c.height = 10; q.appendChild(c); b.appendChild(q);
+  drawQR(c, CONFIG.UPLOAD_URL);
+  s.appendChild(b);
+  return s;
+}
+
+/* =========================================================
+   RODAPÉ: ticker + aviso alternado (aviso, hora, cronômetro...)
+   ========================================================= */
+let footerText = null;
+function setFooter(text){
+  const t = text || 'Aponte a câmera para o QR Code e envie sua foto ✦ Cada foto guarda um pedacinho desta noite';
+  if (t === footerText) return;
+  footerText = t;
+  const m = $('move'); m.textContent = '';
+  for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) m.appendChild(el('span', '', t + '   ✦'));
+  m.style.setProperty('--dur', Math.max(25, t.length * 0.45) + 's');
+}
+
+function countdownInfo(){
+  const target = S.countdown && S.countdown.target ? new Date(S.countdown.target) : null;
+  if (!target || isNaN(target)) return null;
+  const diff = target - Date.now();
+  if (diff < -30 * 60000) return null; // passou há mais de 30 min: some
+  return { label: S.countdown.label || 'Contagem regressiva', diff };
+}
+function fmtCountdown(diff){
+  if (diff <= 0) return 'É agora!';
+  const s = Math.floor(diff / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  if (d > 0) return `${d}d ${pad(h)}h ${pad(m)}min`;
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+
+let chipIdx = 0, chipKind = '';
+function chipItems(){
+  const items = [];
+  if (S.notice) items.push(['aviso', '♡', () => S.notice]);
+  items.push(['hora', '◷', () => 'Agora são ' + hhmm(new Date())]);
+  if (countdownInfo()) items.push(['crono', '⏳', () => { const c = countdownInfo(); return c ? `${c.label}: ${fmtCountdown(c.diff)}` : ''; }]);
+  if (S.total > 0) items.push(['cont', '✦', () => `Já compartilhamos ${S.total} ${S.total === 1 ? 'momento' : 'momentos'} desta celebração`]);
+  items.push(['frase', '✦', () => rnd(FRASES)]);
+  items.push(['qr', '📷', () => 'Envie sua foto pelo QR Code']);
+  return items;
+}
+let chipFn = null;
+function rotateChip(){
+  const items = chipItems();
+  const it = items[chipIdx++ % items.length];
+  const chip = $('chip');
+  chip.classList.add('fade');
+  setTimeout(() => {
+    chipKind = it[0]; chipFn = it[2];
+    $('chipIc').textContent = it[1];
+    $('chipTx').textContent = chipFn();
+    chip.classList.remove('fade');
+  }, 500);
+}
+
+/* relógio/cronômetro ao vivo — só com Date do navegador, sem requisição */
+function tickLive(){
+  document.querySelectorAll('[data-live=clock]').forEach(n => n.textContent = hhmm(new Date()));
+  document.querySelectorAll('[data-live=countdown]').forEach(n => { const c = countdownInfo(); n.textContent = c ? fmtCountdown(c.diff) : '—'; });
+  if ((chipKind === 'crono' || chipKind === 'hora') && chipFn) $('chipTx').textContent = chipFn();
+}
+
+/* =========================================================
+   QR CODE (gerador próprio, sem bibliotecas) — byte mode, nível M
+   ========================================================= */
+const QR = (() => {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26];  // por bloco, nível M
+  const BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const rawModules = (v) => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = (v) => Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v];
+  function divisor(deg){ const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
+    for (let i = 0; i < deg; i++) { for (let j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+  function remainder(data, div){ const r = div.map(() => 0);
+    for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; }
+  function alignPos(v){ if (v === 1) return []; const n = Math.floor(v / 7) + 2; const step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2;
+    const res = [6]; for (let pos = v * 4 + 10; res.length < n; pos -= step) res.splice(1, 0, pos); return res; }
+
+  function encode(text){
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1;
+    for (; v <= 20; v++) { const cc = v < 10 ? 8 : 16; if (4 + cc + bytes.length * 8 <= dataCw(v) * 8) break; }
+    if (v > 20) throw new Error('Link longo demais para o QR Code');
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCw(v) * 8;
+    put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let pad = 0xEC; data.length < dataCw(v); pad ^= 0xEC ^ 0x11) data.push(pad);
+
+    // blocos + correção de erro + intercalação
+    const nb = BLK[v], el = ECC[v], raw = Math.floor(rawModules(v) / 8);
+    const nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const d = data.slice(k, k + shortLen - el + (i < nShort ? 0 : 1)); k += d.length;
+      const e = remainder(d, div); if (i < nShort) d.push(0); blocks.push(d.concat(e));
+    }
+    const cw = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - el || j >= nShort) cw.push(b[i]); });
+
+    // matriz
+    const size = v * 4 + 17;
+    const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, d) => { mod[y][x] = d; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const ap = alignPos(v), na = ap.length;
+    for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ap[i] + dx, ap[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    const drawFormat = (mask) => {
+      const data = (0 << 3) | mask; let rem = data; // nível M = 00
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const b = ((data << 10) | rem) ^ 0x5412, bit = (i) => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+      set(8, size - 8, true);
+    };
+    drawFormat(0);
+    if (v >= 7) { let rem = v; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const b = (v << 12) | rem;
+      for (let i = 0; i < 18; i++) { const bt = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bt); set(c, a, bt); } }
+
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+        if (!fn[y][x] && i < cw.length * 8) { mod[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+      }
+    }
+
+    const masks = [
+      (x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0
+    ];
+    const applyMask = (m) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && masks[m](x, y)) mod[y][x] = !mod[y][x]; };
+    const penalty = () => { // pontuação simplificada
+      let p = 0, dark = 0;
+      for (let y = 0; y < size; y++) { let rx = 1, ry = 1;
+        for (let x = 0; x < size; x++) {
+          if (mod[y][x]) dark++;
+          if (x > 0) { if (mod[y][x] === mod[y][x - 1]) { rx++; if (rx === 5) p += 3; else if (rx > 5) p++; } else rx = 1; }
+          if (x > 0) { if (mod[x][y] === mod[x - 1][y]) { ry++; if (ry === 5) p += 3; else if (ry > 5) p++; } else ry = 1; }
+          if (x > 0 && y > 0) { const c = mod[y][x]; if (c === mod[y][x - 1] && c === mod[y - 1][x] && c === mod[y - 1][x - 1]) p += 3; }
+        } }
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return p;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { applyMask(m); drawFormat(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } applyMask(m); }
+    applyMask(best); drawFormat(best);
+    return mod;
+  }
+  return { encode };
+})();
+
+function drawQR(canvas, text){
+  try {
+    const m = QR.encode(text), n = m.length, quiet = 4, scale = 10, px = (n + quiet * 2) * scale;
+    canvas.width = canvas.height = px;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, px, px); ctx.fillStyle = '#111a15';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+  } catch (err) { console.error(err); }
+}
+
+/* =========================================================
+   CONTROLES: teclado, cursor, tela cheia, tela sempre ligada
+   ========================================================= */
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); S.paused = !S.paused; setStatus(S.paused ? '❚❚ Pausado' : '');
+    if (!S.paused) advance(1); else clearTimeout(S.timer); }
+  else if (e.key === 'ArrowRight') advance(1);
+  else if (e.key === 'ArrowLeft') advance(-1);
+  else if (e.key === 'f' || e.key === 'F') toggleFull();
+});
+function toggleFull(){
+  if (!document.fullscreenElement) (document.documentElement.requestFullscreen || function(){}).call(document.documentElement);
+  else document.exitFullscreen && document.exitFullscreen();
+}
+document.addEventListener('dblclick', toggleFull);
+let idleT; document.addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); });
+setTimeout(() => $('help').classList.add('hide'), 8000);
+
+let wakeLock = null;
+async function keepAwake(){ try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+/* =========================================================
+   INÍCIO
+   ========================================================= */
+(function start(){
+  drawQR($('qr'), CONFIG.UPLOAD_URL);
+  setFooter('');
+  const cached = store.get('telao_feed', null);   // última lista válida
+  if (cached && Array.isArray(cached.photos)) applyFeed(cached, true);
+  advance(1);
+  rotateChip(); setInterval(rotateChip, CONFIG.CHIP_MS);
+  setInterval(tickLive, 1000);
+  keepAwake();
+  if (!CONFIG.WEB_APP_URL || CONFIG.WEB_APP_URL.startsWith('COLE_AQUI')) { setStatus('Configure a WEB_APP_URL no telao.html'); return; }
+  poll();
+})();
+</script>
+</body>
+</html>
