@@ -152,11 +152,12 @@
    ========================================================= */
 const CONFIG = {
   // >>> URL do Web App do Apps Script (termina em /exec) <<<
-  WEB_APP_URL: 'COLE_AQUI_A_URL_DO_WEB_APP',
+  WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyl760GjxQBlkptX3n1esBZRTPffNwWu_pR5c20EGOyVMFnEvFoxI42M79sw9G79jgR/exec',
 
   // >>> Link usado no QR Code (endereço do index.html publicado) <<<
   // Ex.: 'https://seuusuario.github.io/album-casamento/'
-  UPLOAD_URL: 'COLE_AQUI_O_LINK_DO_SITE_DOS_CONVIDADOS',
+  // Detecta sozinho o endereço do site (mesma pasta do telao.html). Pode trocar por um link fixo.
+  UPLOAD_URL: new URL('./', location.href).href,
 
   POLL_MS: 25000,          // intervalo normal de atualização
   MAX_BACKOFF_MS: 120000,  // espera máxima após falhas
