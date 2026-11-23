@@ -113,8 +113,11 @@
 
   /* ticker */
   .ticker{position:fixed;left:0;right:0;bottom:0;height:var(--ticker);display:flex;align-items:center;background:linear-gradient(180deg,#1c2d23,#13201a);border-top:1px solid rgba(201,168,106,.35);z-index:7}
-  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:46vw;transition:opacity .5s}
-  .chip.fade{opacity:0}
+  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:46vw;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  /* troca suave: a faixa fica fixa, só o texto desliza (sem piscar) */
+  .chip .msg{display:flex;align-items:center;gap:.8vw;min-width:0;transition:transform .45s ease, opacity .45s ease}
+  .chip .msg.out{transform:translateY(-80%);opacity:0}
+  .chip .msg.in{transform:translateY(80%);opacity:0}
   .chip .ic{font-size:1.1em}
   .chip span.t{overflow:hidden;text-overflow:ellipsis}
   .track{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
@@ -139,7 +142,7 @@
   <div class="qr" id="qrBox"><canvas id="qr" width="10" height="10" aria-label="QR Code para enviar fotos"></canvas><div>Envie sua foto</div></div>
 
   <div class="ticker">
-    <div class="chip" id="chip"><span class="ic" id="chipIc">✦</span><span class="t" id="chipTx"></span></div>
+    <div class="chip" id="chip"><span class="msg" id="chipMsg"><span class="ic" id="chipIc">✦</span><span class="t" id="chipTx"></span></span></div>
     <div class="track"><div class="move" id="move"></div></div>
   </div>
 
@@ -551,14 +554,22 @@ let chipFn = null;
 function rotateChip(){
   const items = chipItems();
   const it = items[chipIdx++ % items.length];
-  const chip = $('chip');
-  chip.classList.add('fade');
+  const chip = $('chip'), msg = $('chipMsg');
+  msg.classList.add('out');                       // texto atual sobe e some
   setTimeout(() => {
     chipKind = it[0]; chipFn = it[2];
     $('chipIc').textContent = it[1];
     $('chipTx').textContent = chipFn();
-    chip.classList.remove('fade');
-  }, 500);
+    // largura acompanha o texto novo com animação, sem "pular"
+    const from = chip.offsetWidth;
+    chip.style.width = 'auto';
+    const to = chip.offsetWidth;
+    chip.style.width = from + 'px'; void chip.offsetWidth; chip.style.width = to + 'px';
+    // texto novo entra de baixo
+    msg.style.transition = 'none';
+    msg.classList.remove('out'); msg.classList.add('in'); void msg.offsetWidth;
+    msg.style.transition = ''; msg.classList.remove('in');
+  }, 450);
 }
 
 /* relógio/cronômetro ao vivo — só com Date do navegador, sem requisição */
