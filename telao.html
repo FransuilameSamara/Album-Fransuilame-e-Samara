@@ -111,7 +111,7 @@
 
   /* ticker */
   .ticker{position:fixed;left:0;right:0;bottom:0;height:var(--ticker);display:flex;align-items:center;background:linear-gradient(180deg,#1c2d23,#13201a);border-top:1px solid rgba(201,168,106,.35);z-index:7}
-  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:78vw;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:0;max-width:78vw;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1)}
   /* troca suave: a faixa fica fixa, só o texto desliza (sem piscar) */
   .chip .msg{display:flex;align-items:center;gap:.8vw;min-width:0;transition:transform .45s ease, opacity .45s ease}
   .chip .msg.out{transform:translateY(-80%);opacity:0}
@@ -695,6 +695,7 @@ function rotateChip(){
     chip.style.width = 'auto';
     const to = chip.offsetWidth;
     chip.style.width = from + 'px'; void chip.offsetWidth; chip.style.width = to + 'px';
+    clearTimeout(chip._w); chip._w = setTimeout(() => { chip.style.width = 'auto'; }, 700);   // depois da animação, acompanha o texto (ex.: relógio)
     // texto novo entra de baixo
     msg.style.transition = 'none';
     msg.classList.remove('out'); msg.classList.add('in'); void msg.offsetWidth;
