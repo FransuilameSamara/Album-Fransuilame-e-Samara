@@ -111,7 +111,7 @@
 
   /* ticker */
   .ticker{position:fixed;left:0;right:0;bottom:0;height:var(--ticker);display:flex;align-items:center;background:linear-gradient(180deg,#1c2d23,#13201a);border-top:1px solid rgba(201,168,106,.35);z-index:7}
-  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:46vw;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .chip{flex:0 0 auto;height:100%;display:flex;align-items:center;gap:.8vw;padding:0 2vw;background:var(--ouro);color:#17251d;font-weight:500;font-size:clamp(14px,2.1vh,26px);white-space:nowrap;min-width:22vw;max-width:78vw;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1)}
   /* troca suave: a faixa fica fixa, só o texto desliza (sem piscar) */
   .chip .msg{display:flex;align-items:center;gap:.8vw;min-width:0;transition:transform .45s ease, opacity .45s ease}
   .chip .msg.out{transform:translateY(-80%);opacity:0}
@@ -154,6 +154,15 @@
   @keyframes heart{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-20vh) scale(1.2)}}
   .help{position:fixed;inset:auto 0 calc(var(--ticker) + 2vh) 0;margin:auto;width:max-content;z-index:9;background:rgba(14,22,17,.85);border:1px solid rgba(201,168,106,.4);padding:1vh 1.4vw;border-radius:12px;font-size:clamp(12px,1.5vh,18px);color:var(--texto);transition:opacity .6s}
   .help.hide{opacity:0;pointer-events:none}
+  .noivos .orn{font-size:clamp(28px,4.5vh,56px);letter-spacing:0}
+  /* alerta de emergência */
+  .alert{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:6vh 8vw;
+    background:radial-gradient(1200px 700px at 50% 40%, #3a1712, #160806)}
+  .alert.on{display:grid}
+  .alert .ak{display:inline-block;font-size:clamp(16px,2.6vh,32px);letter-spacing:.3em;text-transform:uppercase;font-weight:500;
+    color:#2a0c08;background:#f2c14e;padding:.5em 1.2em;border-radius:99px;animation:ablink 1.6s ease-in-out infinite}
+  .alert p{font-family:var(--serif);font-weight:500;color:#fff;font-size:clamp(40px,8vh,120px);line-height:1.12;margin-top:4vh}
+  @keyframes ablink{50%{opacity:.55}}
 </style>
 </head>
 <body>
@@ -181,6 +190,7 @@
     </div>
   </div>
   <div class="status" id="status"></div>
+  <div class="alert" id="alertBox" role="alert"><div><span class="ak">⚠ Atenção</span><p id="alertTx"></p></div></div>
   <div class="help" id="help">Pressione <b>F</b> para tela cheia · <b>Espaço</b> pausa · <b>← →</b> navega · <b>M</b> noivinhos</div>
 
 <script>
@@ -196,10 +206,10 @@ const CONFIG = {
   // Detecta sozinho o endereço do site (mesma pasta do telao.html). Pode trocar por um link fixo.
   UPLOAD_URL: new URL('./', location.href).href,
 
-  POLL_MS: 25000,          // intervalo normal de atualização
+  POLL_MS: 10000,          // intervalo normal de atualização (botões "mostrar agora" chegam em até ~10 s)
   MAX_BACKOFF_MS: 120000,  // espera máxima após falhas
   FETCH_TIMEOUT_MS: 15000,
-  DUR: { single: 9000, featured: 12000, mosaic: 11000, inter: 7000, recado: 9000, welcome: 20000 },
+  DUR: { single: 9000, featured: 12000, mosaic: 11000, inter: 7000, recado: 9000, welcome: 20000, noivos: 11000 },
   INTER_EVERY: 7,          // a cada N slides, uma tela intermediária
   MOSAIC_EVERY: 4,         // a cada N slides, um mosaico
   FEATURED_EVERY: 6,       // a cada N slides, a foto em destaque
@@ -214,6 +224,7 @@ const CONFIG = {
   }
 };
 
+const BASE_DUR = Object.assign({}, CONFIG.DUR);
 const FRASES = [
   'Cada foto guarda um pedacinho desta noite.',
   'Quem será o próximo a aparecer?',
@@ -245,7 +256,8 @@ const S = {
   photos: [], messages: [], msgPtr: 0, featured: null, notice: '', footer: '', countdown: {}, total: 0, moments: {},
   newQueue: [], seen: new Set(store.get('telao_seen', [])), firstRun: store.get('telao_seen', null) === null,
   ptr: 0, step: 0, interIdx: 0, history: [], current: null, paused: false, timer: null, token: 0,
-  fails: 0, bad: new Map(), badStreak: 0
+  fails: 0, bad: new Map(), badStreak: 0,
+  noivos: { msgs: [], sign: '', every: 0 }, noivosPtr: 0, forced: null, lastPush: null, alertKey: ''
 };
 
 /* =========================================================
@@ -343,6 +355,13 @@ function applyFeed(data, fromCache){
   S.mascots = data.mascots !== false;   // liga/desliga pelo painel
   S.mascot = data.mascot || { on: S.mascots };
   if (!fromCache && typeof Mascot !== 'undefined') Mascot.onFeed();
+  const nv = data.noivos || {};
+  S.noivos = { msgs: (Array.isArray(nv.msgs) ? nv.msgs : []).map(t => String(t).slice(0, 160)).filter(Boolean),
+               sign: String(nv.sign || '').slice(0, 60), every: Math.max(0, Number(nv.every) || 0) };
+  const tm = data.times || {};
+  Object.keys(BASE_DUR).forEach(k => { const v = Number(tm[k]); CONFIG.DUR[k] = (v >= 3 && v <= 120) ? v * 1000 : BASE_DUR[k]; });
+  renderAlert(data.alert || {});
+  if (!fromCache) handlePush(data.push || {});
   setFooter(String(data.footer || ''));
   if (!fromCache) store.set('telao_feed', data);
 
@@ -350,7 +369,7 @@ function applyFeed(data, fromCache){
   const cur = S.current;
   if (cur && cur.photos && cur.photos.some(p => !ids.has(p.id) && !(S.featured && S.featured.id === p.id))) advance(1);
   else if (cur && cur.msg && !ids.has(cur.msg.id)) advance(1);
-  else if (cur && cur.type === 'welcome' && photos.length) advance(1);
+  else if (cur && cur.type === 'welcome' && !cur.forced && photos.length) advance(1);
 }
 
 async function poll(){
@@ -377,7 +396,39 @@ function nextPhoto(){
 
 function nextMsg(){ const m = S.messages[S.msgPtr % S.messages.length]; S.msgPtr++; return m; }
 
+/* "Mostrar agora" do painel: troca o slide na hora */
+function handlePush(pu){
+  const id = Number(pu.id) || 0;
+  if (S.lastPush === null) { S.lastPush = id; return; }      // ao abrir o telão, ignora comandos antigos
+  if (!id || id === S.lastPush) return;
+  S.lastPush = id;
+  let plan = null;
+  switch (pu.kind) {
+    case 'aviso': if (S.notice) plan = { type:'inter', kind:'aviso' }; break;
+    case 'noivos': if (S.noivos.msgs.length) plan = noivosPlan(Number(pu.arg)); break;
+    case 'momentos': case 'cronometro': case 'contador': case 'chamada': plan = { type:'inter', kind: pu.kind }; break;
+    case 'qr': plan = { type:'welcome' }; break;
+    case 'destaque': if (S.featured) plan = { type:'featured', photos:[S.featured] }; break;
+  }
+  if (plan) { plan.forced = true; S.forced = plan; advance(1); }
+}
+function noivosPlan(i){
+  const L = S.noivos.msgs;
+  const idx = (i >= 0 && i < L.length) ? i : (S.noivosPtr++ % L.length);
+  return { type:'noivos', text: L[idx] };
+}
+
+/* alerta de emergência: por cima de tudo até ser desligado no painel */
+function renderAlert(a){
+  const on = a.on === true && !!a.text, key = on ? a.text : '';
+  if (key === S.alertKey) return; S.alertKey = key;
+  const box = $('alertBox');
+  if (on) { $('alertTx').textContent = String(a.text).slice(0, 200); box.classList.add('on'); }
+  else box.classList.remove('on');
+}
+
 function planNext(){
+  if (S.forced) { const f = S.forced; S.forced = null; return f; }
   if (S.newQueue.length) {
     const it = S.newQueue.shift();
     return it.isMsg ? { type:'recado', msg: it, isNew:true } : { type:'single', photos:[it], isNew:true };
@@ -389,6 +440,7 @@ function planNext(){
     return S.badStreak > 3 && S.photos.length ? { type:'inter', kind:'chamada' } : { type:'welcome' };
   }
 
+  if (S.noivos.msgs.length && S.noivos.every && S.step % S.noivos.every === 0) return noivosPlan(-1);
   if (S.step % CONFIG.INTER_EVERY === 0) return planInter();
   if (S.featured && S.step % CONFIG.FEATURED_EVERY === 0) return { type:'featured', photos:[S.featured] };
   if (S.messages.length && S.step % CONFIG.RECADO_EVERY === 0) return { type:'recado', msg: nextMsg() };
@@ -431,7 +483,7 @@ async function advance(dir){
 
   render(plan);
   preloadUpcoming();
-  if (!S.paused) S.timer = setTimeout(() => advance(1), CONFIG.DUR[plan.type] || 8000);
+  if (!S.paused) S.timer = setTimeout(() => advance(1), (CONFIG.DUR[plan.type] || 8000) * (plan.forced ? 1.6 : 1));
 }
 
 /* =========================================================
@@ -442,6 +494,7 @@ function render(plan){
   const node = plan.type === 'single' || plan.type === 'featured' ? buildSingle(plan)
             : plan.type === 'mosaic' ? buildMosaic(plan)
             : plan.type === 'recado' ? buildRecado(plan)
+            : plan.type === 'noivos' ? buildNoivos(plan)
             : plan.type === 'welcome' ? buildWelcome() : buildInter(plan);
   stage.appendChild(node);
   requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('on')));
@@ -537,7 +590,7 @@ function buildInter(plan){
       b.appendChild(box); break;
     }
     case 'aviso':
-      b.appendChild(el('div', 'kick', 'Recado dos noivos'));
+      b.appendChild(el('div', 'kick', 'Aviso'));
       b.appendChild(el('p', 'big', S.notice)); break;
     case 'cronometro': {
       const c = countdownInfo();
@@ -561,6 +614,17 @@ function buildRecado(plan){
            el('span', 'badge' + (plan.isNew ? ' new' : ''), plan.isNew ? 'Acabou de chegar' : 'Recado para os noivos'),
            el('p', 'quote' + (m.message.length > 80 ? ' long' : ''), '“' + m.message + '”'),
            el('div', 'who', '— ' + m.name));
+  s.appendChild(b);
+  return s;
+}
+
+function buildNoivos(plan){
+  const s = el('div', 'slide inter recado noivos');
+  const b = el('div', 'box');
+  b.append(el('div', 'orn', '♡'),
+           el('span', 'badge feat', 'Recado dos noivos'),
+           el('p', 'quote' + (plan.text.length > 80 ? ' long' : ''), '“' + plan.text + '”'));
+  if (S.noivos.sign) b.appendChild(el('div', 'who', '— ' + S.noivos.sign));
   s.appendChild(b);
   return s;
 }
@@ -625,6 +689,7 @@ function rotateChip(){
     chipKind = it[0]; chipFn = it[2];
     $('chipIc').textContent = it[1];
     $('chipTx').textContent = chipFn();
+    fitChip();
     // largura acompanha o texto novo com animação, sem "pular"
     const from = chip.offsetWidth;
     chip.style.width = 'auto';
@@ -635,6 +700,15 @@ function rotateChip(){
     msg.classList.remove('out'); msg.classList.add('in'); void msg.offsetWidth;
     msg.style.transition = ''; msg.classList.remove('in');
   }, 450);
+}
+
+/* texto do rodapé nunca corta: diminui a letra se não couber */
+function fitChip(){
+  const tx = $('chipTx'), chip = $('chip');
+  tx.style.fontSize = '';
+  const max = window.innerWidth * 0.78 - 60;
+  let fs = parseFloat(getComputedStyle(tx).fontSize);
+  while (tx.scrollWidth > max - tx.previousElementSibling.offsetWidth && fs > 11) { fs -= 1; tx.style.fontSize = fs + 'px'; }
 }
 
 /* relógio/cronômetro ao vivo — só com Date do navegador, sem requisição */

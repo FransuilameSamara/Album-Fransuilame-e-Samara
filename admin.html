@@ -36,6 +36,19 @@
   .btn.danger:hover{background:rgba(224,128,111,.12)}
   .btn.sm{padding:7px 10px;font-size:.8rem}
   .btn:disabled{opacity:.45;cursor:wait}
+  .now{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .now .btn{padding:12px 10px;text-align:center}
+  .nvlist{display:grid;gap:6px;margin-top:10px}
+  .nvrow{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.03);border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font-size:.88rem}
+  .nvrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card.alertc{border-color:rgba(224,128,111,.55);background:rgba(120,30,20,.14)}
+  .card.alertc h2{color:#f1b3a7}
+  .alst{font-size:.85rem;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+  .alst.on{background:#7a1f15;color:#fff;font-weight:500}
+  .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .times label{margin:0}
+  .times input{margin-top:4px}
+  .btn.red{background:#b8382a;color:#fff;border-color:transparent}
 
   #login{max-width:380px;margin:12vh auto 0;text-align:center}
   #login .card{text-align:left}
@@ -128,7 +141,7 @@
     <div class="cols">
       <form class="card" id="settingsForm">
         <h2>Telão</h2>
-        <label for="notice">Aviso dos noivos</label>
+        <label for="notice">Aviso (ex.: horário do bolo)</label>
         <textarea id="notice" maxlength="160" placeholder="Ex.: O bolo será cortado às 23h!"></textarea>
         <label for="footer">Texto do rodapé (ticker)</label>
         <textarea id="footer" maxlength="260"></textarea>
@@ -146,6 +159,67 @@
         </div>
         <div class="feat" id="featBox"></div>
       </form>
+    </div>
+
+    <div class="card alertc" id="alertCard">
+      <h2>⚠ Alerta de emergência</h2>
+      <p style="font-size:.8rem;color:var(--suave)">Cobre o telão inteiro e fica até você tirar. Ex.: "Dono do carro placa ABC-1234, favor comparecer à entrada".</p>
+      <textarea id="alText" maxlength="200" rows="3" placeholder="Texto do alerta"></textarea>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn red" type="button" id="alOn">Mostrar alerta agora</button>
+        <button class="btn" type="button" id="alOff">Tirar alerta</button>
+      </div>
+      <div class="alst" id="alStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mostrar agora no telão</h2>
+      <p style="font-size:.8rem;color:var(--suave)">Toque e a tela aparece no telão em até 10 segundos.</p>
+      <div class="now" id="nowBtns">
+        <button class="btn gold" type="button" data-k="aviso">📢 Aviso</button>
+        <button class="btn gold" type="button" data-k="noivos">♡ Recado dos noivos</button>
+        <button class="btn gold" type="button" data-k="noivinhos">👰🤵 Noivinhos</button>
+        <button class="btn" type="button" data-k="momentos">A noite até agora</button>
+        <button class="btn" type="button" data-k="contador">Total de fotos</button>
+        <button class="btn" type="button" data-k="cronometro">Cronômetro</button>
+        <button class="btn" type="button" data-k="qr">QR Code grande</button>
+        <button class="btn" type="button" data-k="destaque">Foto em destaque</button>
+      </div>
+    </div>
+
+    <div class="card" id="timesCard">
+      <h2>Tempo de cada tela (segundos)</h2>
+      <div class="times">
+        <label>Foto<input type="number" min="3" max="120" data-t="single" placeholder="9"></label>
+        <label>Mosaico<input type="number" min="3" max="120" data-t="mosaic" placeholder="11"></label>
+        <label>Foto em destaque<input type="number" min="3" max="120" data-t="featured" placeholder="12"></label>
+        <label>Recado de convidado<input type="number" min="3" max="120" data-t="recado" placeholder="9"></label>
+        <label>Recado dos noivos<input type="number" min="3" max="120" data-t="noivos" placeholder="11"></label>
+        <label>Telas de texto<input type="number" min="3" max="120" data-t="inter" placeholder="7"></label>
+      </div>
+      <p style="font-size:.78rem;color:var(--suave);margin-top:6px">Deixe vazio para usar o padrão. Telas mandadas pelo "Mostrar agora" ficam um pouco mais.</p>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn gold" type="button" id="tmSave">Salvar tempos</button>
+        <button class="btn" type="button" id="tmReset">Voltar ao padrão</button>
+      </div>
+    </div>
+
+    <div class="card" id="noivosCard">
+      <h2>Recados dos noivos</h2>
+      <label for="nvMsgs">Recados (um por linha, até 15)</label>
+      <textarea id="nvMsgs" rows="6" placeholder="Ex.: Obrigado por fazerem parte do nosso dia!"></textarea>
+      <label for="nvSign">Assinatura</label>
+      <input type="text" id="nvSign" maxlength="60" placeholder="Fransuilame & Samara">
+      <label for="nvEvery">Aparecer sozinho no telão</label>
+      <select id="nvEvery">
+        <option value="0">Não (só quando eu mandar)</option>
+        <option value="4">A cada 4 telas</option>
+        <option value="6">A cada 6 telas</option>
+        <option value="8">A cada 8 telas</option>
+        <option value="12">A cada 12 telas</option>
+      </select>
+      <button class="btn gold" type="button" style="margin-top:12px" id="nvSave">Salvar recados</button>
+      <div class="nvlist" id="nvList"></div>
     </div>
 
     <div class="card" id="mascotCard">
@@ -172,7 +246,7 @@
         <button class="btn" type="button" id="mResetPhrases">Voltar às frases padrão</button>
       </div>
       <button class="btn gold" type="button" style="margin-top:16px" id="mShow">Mostrar agora no telão</button>
-      <p style="font-size:.78rem;color:var(--suave);margin-top:8px">As mudanças aparecem no telão em até 30 segundos.</p>
+      <p style="font-size:.78rem;color:var(--suave);margin-top:8px">As mudanças aparecem no telão em até 10 segundos.</p>
     </div>
 
     <div class="card">
@@ -275,6 +349,9 @@ function renderSettings(){
   $('cLabel').value = settings.countdownLabel || '';
   $('cTarget').value = toLocalInput(settings.countdownTarget);
   renderMascot();
+  renderNoivos();
+  renderAlertBox();
+  renderTimes();
   const fb = $('featBox'); fb.textContent = '';
   if (settings.featuredId) {
     fb.append(el('span', '', '✦ Há uma foto em destaque no telão.'));
@@ -307,7 +384,7 @@ function renderGrid(items){
     const what = isMsg ? 'Recado' : 'Foto';
     vis.onclick = () => act(it.visible ? 'hide' : 'show', { id: it.id }, it.visible ? what + ' ocultado(a) do telão.' : what + ' de volta ao telão.');
     const fe = el('button', 'btn sm', it.featured ? 'Tirar destaque' : 'Destacar');
-    fe.onclick = () => act(it.featured ? 'unfeature' : 'feature', { id: it.id }, it.featured ? 'Destaque removido.' : 'Foto destacada no telão.');
+    fe.onclick = () => act(it.featured ? 'unfeature' : 'feature', { id: it.id }, it.featured ? 'Destaque removido.' : 'Foto destacada! Aparece no telão em até 10 segundos.');
     const del = el('button', 'btn sm danger', 'Excluir');
     del.title = 'Excluir definitivamente';
     del.onclick = () => {
@@ -379,6 +456,67 @@ $('mSavePhrases').onclick = () => {
   saveMascot({ phrases: list }, 'Frases salvas.');
 };
 $('mResetPhrases').onclick = () => { $('mPhrases').value = DEFAULT_PHRASES.join('\n'); saveMascot({ phrases: [] }, 'Frases padrão de volta.'); };
+/* ---------- mostrar agora / recados dos noivos / alerta ---------- */
+async function pushNow(kind, arg, msg){
+  try { await api('pushNow', { kind, arg }); toast(msg || 'Enviado! Aparece no telão em até 10 segundos.'); }
+  catch (err) { toast(err.message, true); }
+}
+document.querySelectorAll('#nowBtns .btn').forEach(b => b.onclick = () => {
+  const k = b.dataset.k;
+  if (k === 'aviso' && !settings.notice) return toast('Escreva e salve um aviso primeiro.', true);
+  if (k === 'noivos' && !(settings.noivosMsgs || []).length) return toast('Salve pelo menos um recado dos noivos.', true);
+  if (k === 'cronometro' && !settings.countdownTarget) return toast('Configure o cronômetro primeiro.', true);
+  if (k === 'destaque' && !settings.featuredId) return toast('Escolha uma foto em destaque primeiro.', true);
+  pushNow(k, -1);
+});
+function renderNoivos(){
+  const L = settings.noivosMsgs || [];
+  $('nvMsgs').value = L.join('\n');
+  $('nvSign').value = settings.noivosSign == null ? 'Fransuilame & Samara' : settings.noivosSign;
+  $('nvEvery').value = String(settings.noivosEvery == null ? 6 : settings.noivosEvery);
+  const box = $('nvList'); box.textContent = '';
+  L.forEach((t, i) => {
+    const r = el('div', 'nvrow'); r.appendChild(el('span', '', t));
+    const b = el('button', 'btn sm gold', '▶ Mostrar'); b.type = 'button'; b.onclick = () => pushNow('noivos', i);
+    r.appendChild(b); box.appendChild(r);
+  });
+}
+$('nvSave').onclick = async () => {
+  const msgs = $('nvMsgs').value.split('\n').map(t => t.trim()).filter(Boolean);
+  try { const d = await api('setNoivos', { msgs, sign: $('nvSign').value, every: Number($('nvEvery').value) });
+        settings = Object.assign(settings, d.settings); renderNoivos(); toast('Recados salvos.'); }
+  catch (err) { toast(err.message, true); }
+};
+function renderAlertBox(){
+  if (document.activeElement !== $('alText')) $('alText').value = settings.alertText || '';
+  const st = $('alStatus');
+  st.className = 'alst' + (settings.alertOn ? ' on' : '');
+  st.textContent = settings.alertOn ? '● ALERTA NO TELÃO AGORA' : 'Nenhum alerta no telão.';
+}
+async function setAlert(on){
+  try { const d = await api('setAlert', { on, text: $('alText').value });
+        settings = Object.assign(settings, d.settings); renderAlertBox();
+        toast(on ? 'Alerta enviado! Aparece em até 10 segundos.' : 'Alerta retirado.'); }
+  catch (err) { toast(err.message, true); }
+}
+function renderTimes(){
+  const t = settings.times || {};
+  document.querySelectorAll('#timesCard [data-t]').forEach(i => { if (document.activeElement !== i) i.value = t[i.dataset.t] || ''; });
+}
+async function saveTimes(times, msg){
+  try { const d = await api('setTimes', { times }); settings = Object.assign(settings, d.settings); renderTimes(); toast(msg); }
+  catch (err) { toast(err.message, true); }
+}
+$('tmSave').onclick = () => {
+  const times = {};
+  document.querySelectorAll('#timesCard [data-t]').forEach(i => { if (i.value) times[i.dataset.t] = Number(i.value); });
+  saveTimes(times, 'Tempos salvos. O telão usa a partir da próxima tela.');
+};
+$('tmReset').onclick = () => saveTimes({}, 'Tempos padrão de volta.');
+
+$('alOn').onclick = () => setAlert(true);
+$('alOff').onclick = () => setAlert(false);
+
 $('mShow').onclick = () => saveMascot({ showNow: true }, 'Os noivinhos vão aparecer no telão em instantes.');
 
 /* ---------- navegação ---------- */
