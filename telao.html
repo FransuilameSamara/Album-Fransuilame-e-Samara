@@ -67,7 +67,8 @@
   .tile{position:relative;overflow:hidden;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);background:#0e1611;opacity:0;animation:tin .9s ease forwards;will-change:transform,opacity}
   .tile:nth-child(2){animation-delay:.15s}.tile:nth-child(3){animation-delay:.3s}.tile:nth-child(4){animation-delay:.45s}
   @keyframes tin{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
-  .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+  .tile .bg{position:absolute;inset:0}
   .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:3vh 1.2vw 1.4vh;background:linear-gradient(0deg, rgba(10,16,12,.85), transparent)}
   .tile .cap b{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(18px,2.6vh,34px);color:var(--marfim)}
   .tile .cap span{font-size:clamp(10px,1.25vh,16px);letter-spacing:.16em;text-transform:uppercase;color:var(--ouro)}
@@ -553,6 +554,7 @@ function buildMosaic(plan){
   plan.photos.forEach(p => {
     const t = el('div', 'tile');
     const img = el('img', FCLASS[p.filter]); img.src = p.url; img.alt = '';
+    t.appendChild(makeBg(p));   // foto inteira (sem cortar) + fundo desfocado leve
     const cap = el('div', 'cap'); cap.append(el('b', '', p.name), el('span', '', MOMENT_LABEL[p.moment]));
     t.append(img, cap); grid.appendChild(t);
   });
