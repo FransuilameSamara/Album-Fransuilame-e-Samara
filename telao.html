@@ -226,6 +226,13 @@ const CONFIG = {
 };
 
 const BASE_DUR = Object.assign({}, CONFIG.DUR);
+/* auto-atualização: se subir uma versão nova no GitHub, o telão recarrega sozinho (TV não fica com versão velha) */
+const BUILD = '2026-12-09a';
+setInterval(() => {
+  fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '')
+    .then(t => { const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1]); })
+    .catch(() => {});
+}, 3 * 60 * 1000);
 const FRASES = [
   'Cada foto guarda um pedacinho desta noite.',
   'Quem será o próximo a aparecer?',
