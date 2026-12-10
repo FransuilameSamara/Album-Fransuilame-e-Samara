@@ -181,6 +181,12 @@
   @keyframes aframe{0%,100%{opacity:1;box-shadow:0 0 30px rgba(227,205,159,.7)}50%{opacity:.25;box-shadow:none}}
   @keyframes ablink{0%{opacity:1}50%{opacity:.15}}
   @keyframes atext{0%,100%{color:var(--marfim)}50%{color:#fff3c9}}
+  .swb{position:fixed;top:3vh;right:2.2vw;z-index:20;display:none;align-items:center;gap:.8em;
+    background:rgba(12,19,15,.82);border:1px solid rgba(201,168,106,.6);border-radius:16px;padding:.6em 1.1em;
+    font-family:var(--sans);color:var(--marfim);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .swb.on{display:flex}
+  .swb .l{font-size:clamp(12px,1.7vh,20px);letter-spacing:.2em;text-transform:uppercase;color:var(--ouro)}
+  .swb .n{font-size:clamp(26px,4.4vh,54px);font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .snd{position:fixed;right:2vw;top:2vh;z-index:60;font:400 clamp(12px,1.6vh,18px)/1.3 var(--sans);color:var(--marfim);
     background:rgba(12,19,15,.8);border:1px solid rgba(201,168,106,.5);padding:.6em 1em;border-radius:10px;display:none}
   .snd.on{display:block}
@@ -219,6 +225,7 @@
     <p id="alertTx"></p>
     <div class="sig">Fransuilame &amp; Samara</div>
   </div></div>
+  <div class="swb" id="swBadge"><span class="l" id="swLbl"></span><span class="n" id="swNum">00:00</span></div>
   <div class="snd" id="sndHint">🔈 Aperte OK no controle uma vez para liberar o som dos avisos</div>
   <div class="help" id="help">Pressione <b>F</b> para tela cheia · <b>Espaço</b> pausa · <b>← →</b> navega · <b>M</b> noivinhos</div>
 
@@ -255,7 +262,7 @@ const CONFIG = {
 
 const BASE_DUR = Object.assign({}, CONFIG.DUR);
 /* auto-atualização: se subir uma versão nova no GitHub, o telão recarrega sozinho (TV não fica com versão velha) */
-const BUILD = '2026-12-09c';
+const BUILD = '2026-12-09d';
 setInterval(() => {
   fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '')
     .then(t => { const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1]); })
@@ -386,6 +393,10 @@ function applyFeed(data, fromCache){
   S.featured = data.featured ? cleanPhoto(data.featured) : null;
   S.notice = String(data.notice || '');
   S.countdown = data.countdown || {};
+  const st = Date.parse(data.serverTime || ''); if (!isNaN(st)) S.skew = st - Date.now();
+  const sw = data.stopwatch || {};
+  S.sw = { start: Number(sw.start) || 0, label: String(sw.label || '').slice(0, 40) };
+  renderSwBadge();
   S.total = Number(data.total) || photos.length;
   S.moments = data.moments || {};
   S.mascots = data.mascots !== false;   // liga/desliga pelo painel
@@ -519,7 +530,7 @@ function planNext(){
 function planInter(){
   const kinds = ['frase', 'relogio', 'contador', 'chamada', 'momentos'];
   if (S.notice) kinds.push('aviso');
-  if (countdownInfo()) kinds.push('cronometro');
+  if (countdownInfo() || swInfo()) kinds.push('cronometro');
   const kind = kinds[S.interIdx++ % kinds.length];
   return { type:'inter', kind, text: kind === 'frase' ? rnd(FRASES) : '' };
 }
@@ -658,6 +669,10 @@ function buildInter(plan){
       b.appendChild(el('div', 'kick', 'Aviso'));
       b.appendChild(el('p', 'big', S.notice)); break;
     case 'cronometro': {
+      if (swInfo()) {
+        b.appendChild(el('div', 'kick', S.sw.label || 'Cronômetro'));
+        const n = el('div', 'num'); n.dataset.live = 'sw'; n.textContent = fmtSw(swInfo()); b.appendChild(n); break;
+      }
       const c = countdownInfo();
       b.appendChild(el('div', 'kick', c ? c.label : ''));
       const n = el('div', 'num'); n.dataset.live = 'countdown'; b.appendChild(n); break;
@@ -717,6 +732,18 @@ function setFooter(text){
   const m = $('move'); m.textContent = '';
   for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) m.appendChild(el('span', '', t + '   ✦'));
   m.style.setProperty('--dur', Math.max(25, t.length * 0.45) + 's');
+}
+
+/* cronômetro que conta pra cima (iniciado no painel) */
+function swInfo(){ return S.sw && S.sw.start ? Math.max(0, Date.now() + (S.skew || 0) - S.sw.start) : 0; }
+function fmtSw(ms){
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+function renderSwBadge(){
+  const b = $('swBadge'); if (!b) return;
+  if (S.sw && S.sw.start) { $('swLbl').textContent = S.sw.label || 'Cronômetro'; $('swNum').textContent = fmtSw(swInfo()); b.classList.add('on'); }
+  else b.classList.remove('on');
 }
 
 function countdownInfo(){
@@ -782,6 +809,11 @@ function tickLive(){
   document.querySelectorAll('[data-live=clock]').forEach(n => n.textContent = hhmm(new Date()));
   document.querySelectorAll('[data-live=countdown]').forEach(n => { const c = countdownInfo(); n.textContent = c ? fmtCountdown(c.diff) : '—'; });
   if ((chipKind === 'crono' || chipKind === 'hora') && chipFn) $('chipTx').textContent = chipFn();
+  if (S.sw && S.sw.start) {
+    const t = fmtSw(swInfo());
+    $('swNum').textContent = t;
+    document.querySelectorAll('[data-live=sw]').forEach(n => n.textContent = t);
+  }
 }
 
 /* =========================================================

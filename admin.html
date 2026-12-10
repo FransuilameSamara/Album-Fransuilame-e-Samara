@@ -148,7 +148,7 @@
         <button class="btn gold" style="margin-top:12px" id="btnSave1">Salvar textos</button>
       </form>
       <form class="card" id="countForm">
-        <h2>Cronômetro</h2>
+        <h2>Contagem regressiva</h2>
         <label for="cLabel">Título</label>
         <input type="text" id="cLabel" maxlength="40" placeholder="Ex.: Corte do bolo">
         <label for="cTarget">Data e hora</label>
@@ -157,15 +157,21 @@
           <button class="btn gold" id="btnSave2">Salvar cronômetro</button>
           <button class="btn" type="button" id="btnClearCount">Desligar</button>
         </div>
-        <label style="margin-top:14px">Começar agora e mostrar no telão</label>
-        <div class="now" id="cdQuick">
-          <button class="btn gold" type="button" data-m="5">Em 5 min</button>
-          <button class="btn gold" type="button" data-m="10">Em 10 min</button>
-          <button class="btn gold" type="button" data-m="15">Em 15 min</button>
-          <button class="btn gold" type="button" data-m="30">Em 30 min</button>
-        </div>
+
         <div class="feat" id="featBox"></div>
       </form>
+    </div>
+
+    <div class="card" id="swCard">
+      <h2>⏱ Cronômetro</h2>
+      <p style="font-size:.8rem;color:var(--suave)">Começa do zero na hora que você tocar e fica rodando no canto do telão.</p>
+      <label for="swLabel">Nome (aparece no telão)</label>
+      <input type="text" id="swLabel" maxlength="40" placeholder="Ex.: Corte do bolo">
+      <div class="actions" style="margin-top:12px">
+        <button class="btn gold" type="button" id="swStart">▶ Iniciar agora</button>
+        <button class="btn" type="button" id="swStop">⏹ Parar</button>
+      </div>
+      <div class="alst" id="swStatus"></div>
     </div>
 
     <div class="card alertc" id="alertCard">
@@ -362,6 +368,7 @@ function renderSettings(){
   renderNoivos();
   renderAlertBox();
   renderTimes();
+  renderSw();
   const fb = $('featBox'); fb.textContent = '';
   if (settings.featuredId) {
     fb.append(el('span', '', '✦ Há uma foto em destaque no telão.'));
@@ -427,16 +434,26 @@ async function saveSettings(extra, msg){
 }
 $('settingsForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Textos salvos. O telão atualiza em instantes.'); });
 $('countForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Cronômetro salvo.'); });
-function toLocalStr(d){ const p = n => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
-document.querySelectorAll('#cdQuick .btn').forEach(b => b.onclick = async () => {
-  const m = Number(b.dataset.m), t = new Date(Date.now() + m * 60000);
-  t.setSeconds(0, 0);
-  $('cTarget').value = toLocalStr(t);
-  if (!$('cLabel').value.trim()) $('cLabel').value = 'Corte do bolo';
-  await saveSettings({ countdownTarget: t.toISOString() }, 'Cronômetro iniciado!');
-  pushNow('cronometro', -1, 'Cronômetro de ' + m + ' min iniciado e indo pro telão!');
-});
+/* ---------- cronômetro (conta pra cima) ---------- */
+let swTimer = null;
+function renderSw(){
+  if (document.activeElement !== $('swLabel')) $('swLabel').value = settings.swLabel || '';
+  const st = $('swStatus'), start = Number(settings.swStart) || 0;
+  clearInterval(swTimer);
+  if (start) {
+    const off = settings._skew || 0;
+    const upd = () => { const s = Math.max(0, Math.floor((Date.now() + off - start) / 1000));
+      st.textContent = '● RODANDO: ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+    st.className = 'alst on'; upd(); swTimer = setInterval(upd, 1000);
+  } else { st.className = 'alst'; st.textContent = 'Parado.'; }
+}
+async function setSw(start, msg){
+  try { const d = await api('setStopwatch', { start, label: $('swLabel').value });
+        settings = Object.assign(settings, d.settings); renderSw(); toast(msg); }
+  catch (err) { toast(err.message, true); }
+}
+$('swStart').onclick = () => setSw(true, 'Cronômetro iniciado! Aparece no telão em até 10 segundos.');
+$('swStop').onclick = () => setSw(false, 'Cronômetro parado.');
 $('btnClearCount').onclick = () => { $('cTarget').value = ''; saveSettings({ countdownTarget: '' }, 'Cronômetro desligado.'); };
 
 /* ---------- noivinhos ---------- */
@@ -485,7 +502,7 @@ document.querySelectorAll('#nowBtns .btn').forEach(b => b.onclick = () => {
   const k = b.dataset.k;
   if (k === 'aviso' && !settings.notice) return toast('Escreva e salve um aviso primeiro.', true);
   if (k === 'noivos' && !(settings.noivosMsgs || []).length) return toast('Salve pelo menos um recado dos noivos.', true);
-  if (k === 'cronometro' && !settings.countdownTarget) return toast('Configure o cronômetro primeiro.', true);
+  if (k === 'cronometro' && !settings.countdownTarget && !settings.swStart) return toast('Inicie o cronômetro primeiro.', true);
   if (k === 'destaque' && !settings.featuredId) return toast('Escolha uma foto em destaque primeiro.', true);
   pushNow(k, -1);
 });
