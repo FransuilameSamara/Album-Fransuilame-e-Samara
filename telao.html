@@ -156,14 +156,36 @@
   .help{position:fixed;inset:auto 0 calc(var(--ticker) + 2vh) 0;margin:auto;width:max-content;z-index:9;background:rgba(14,22,17,.85);border:1px solid rgba(201,168,106,.4);padding:1vh 1.4vw;border-radius:12px;font-size:clamp(12px,1.5vh,18px);color:var(--texto);transition:opacity .6s}
   .help.hide{opacity:0;pointer-events:none}
   .noivos .orn{font-size:clamp(28px,4.5vh,56px);letter-spacing:0}
-  /* alerta de emergência */
-  .alert{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:6vh 8vw;
-    background:radial-gradient(1200px 700px at 50% 40%, #3a1712, #160806)}
-  .alert.on{display:grid}
-  .alert .ak{display:inline-block;font-size:clamp(16px,2.6vh,32px);letter-spacing:.3em;text-transform:uppercase;font-weight:500;
-    color:#2a0c08;background:#f2c14e;padding:.5em 1.2em;border-radius:99px;animation:ablink 1.6s ease-in-out infinite}
-  .alert p{font-family:var(--serif);font-weight:500;color:#fff;font-size:clamp(40px,8vh,120px);line-height:1.12;margin-top:4vh}
-  @keyframes ablink{50%{opacity:.55}}
+  /* aviso importante (alerta) — no estilo do casamento */
+  .alert{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:9vh 10vw;
+    background:radial-gradient(1100px 650px at 50% 45%, #233a2d 0%, #13201a 60%, #0b120e 100%);
+    opacity:0;visibility:hidden;transition:opacity .9s ease, visibility 0s linear .9s}
+  .alert.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+  .alert::before,.alert::after{content:'';position:absolute;pointer-events:none;border:1px solid rgba(201,168,106,.55);border-radius:6px}
+  .alert::before{inset:3.2vh 2.4vw}
+  .alert::after{inset:4.4vh 3.3vw;border-color:rgba(201,168,106,.22)}
+  .alert .ak{font-family:var(--sans);font-size:clamp(14px,2.1vh,26px);letter-spacing:.42em;text-transform:uppercase;color:var(--ouro);font-weight:400}
+  .alert .ln{display:flex;align-items:center;justify-content:center;gap:1.4vw;margin:3.2vh 0}
+  .alert .ln i{display:block;height:1px;width:min(16vw,220px);background:linear-gradient(90deg,transparent,var(--ouro))}
+  .alert .ln i:last-child{transform:scaleX(-1)}
+  .alert .ln b{width:9px;height:9px;transform:rotate(45deg);background:var(--ouro);animation:apulse 2.4s ease-in-out infinite}
+  .alert p{font-family:var(--serif);font-weight:500;color:var(--marfim);font-size:clamp(44px,8.4vh,128px);line-height:1.1;max-width:78vw;margin:0 auto}
+  .alert .sig{margin-top:4.5vh;font-family:var(--serif);font-style:italic;color:var(--ouro-claro);font-size:clamp(20px,3vh,40px)}
+  .alert.on .wrap{animation:arise 1s cubic-bezier(.2,.7,.2,1) both}
+  /* piscando — só no alerta, pra chamar atenção */
+  .alert.on{animation:aflash 1.2s ease-in-out infinite}
+  .alert.on::before{border:3px solid var(--ouro);animation:aframe 1.2s ease-in-out infinite}
+  .alert.on .ak{display:inline-block;color:#13201a;background:var(--ouro);padding:.55em 1.3em;border-radius:99px;font-weight:500;animation:ablink 1.2s steps(1) infinite}
+  .alert.on p{animation:atext 1.2s ease-in-out infinite}
+  @keyframes aflash{0%,100%{background-color:#0b120e;box-shadow:inset 0 0 0 0 rgba(201,168,106,0)}50%{box-shadow:inset 0 0 18vh 2vh rgba(227,205,159,.38)}}
+  @keyframes aframe{0%,100%{opacity:1;box-shadow:0 0 30px rgba(227,205,159,.7)}50%{opacity:.25;box-shadow:none}}
+  @keyframes ablink{0%{opacity:1}50%{opacity:.15}}
+  @keyframes atext{0%,100%{color:var(--marfim)}50%{color:#fff3c9}}
+  .snd{position:fixed;right:2vw;top:2vh;z-index:60;font:400 clamp(12px,1.6vh,18px)/1.3 var(--sans);color:var(--marfim);
+    background:rgba(12,19,15,.8);border:1px solid rgba(201,168,106,.5);padding:.6em 1em;border-radius:10px;display:none}
+  .snd.on{display:block}
+  @keyframes apulse{50%{opacity:.35;transform:rotate(45deg) scale(.7)}}
+  @keyframes arise{from{opacity:0;transform:translateY(2.5vh)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -191,7 +213,13 @@
     </div>
   </div>
   <div class="status" id="status"></div>
-  <div class="alert" id="alertBox" role="alert"><div><span class="ak">⚠ Atenção</span><p id="alertTx"></p></div></div>
+  <div class="alert" id="alertBox" role="alert"><div class="wrap">
+    <div class="ak">Aviso importante</div>
+    <div class="ln"><i></i><b></b><i></i></div>
+    <p id="alertTx"></p>
+    <div class="sig">Fransuilame &amp; Samara</div>
+  </div></div>
+  <div class="snd" id="sndHint">🔈 Aperte OK no controle uma vez para liberar o som dos avisos</div>
   <div class="help" id="help">Pressione <b>F</b> para tela cheia · <b>Espaço</b> pausa · <b>← →</b> navega · <b>M</b> noivinhos</div>
 
 <script>
@@ -227,7 +255,7 @@ const CONFIG = {
 
 const BASE_DUR = Object.assign({}, CONFIG.DUR);
 /* auto-atualização: se subir uma versão nova no GitHub, o telão recarrega sozinho (TV não fica com versão velha) */
-const BUILD = '2026-12-09a';
+const BUILD = '2026-12-09c';
 setInterval(() => {
   fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '')
     .then(t => { const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1]); })
@@ -428,12 +456,40 @@ function noivosPlan(i){
 
 /* alerta de emergência: por cima de tudo até ser desligado no painel */
 function renderAlert(a){
-  const on = a.on === true && !!a.text, key = on ? a.text : '';
-  if (key === S.alertKey) return; S.alertKey = key;
+  const on = a.on === true && !!a.text, key = on ? a.text + '|' + (a.at || 0) : '';
+  if (key === S.alertKey) return;
+  const first = S.alertKey === '' && S.lastPush === null;   // telão acabou de abrir: não toca som de alerta antigo
+  S.alertKey = key;
   const box = $('alertBox');
-  if (on) { $('alertTx').textContent = String(a.text).slice(0, 200); box.classList.add('on'); }
-  else box.classList.remove('on');
+  if (on) {
+    $('alertTx').textContent = String(a.text).slice(0, 200);
+    box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
+    if (a.sound === true && !first) Chime.play();
+  } else box.classList.remove('on');
 }
+
+/* som do aviso: sininho sintetizado (sem arquivo). TVs só liberam som depois de 1 toque no controle. */
+const Chime = (() => {
+  let ctx = null;
+  function getCtx(){ try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return ctx; }
+  function unlock(){ const c = getCtx(); if (c && c.state === 'suspended') c.resume(); $('sndHint').classList.remove('on'); }
+  ['keydown', 'click', 'touchstart'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
+  function bell(c, t, f){
+    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.01;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    o.connect(g); o2.connect(g); g.connect(c.destination);
+    o.start(t); o2.start(t); o.stop(t + 1.9); o2.stop(t + 1.9);
+  }
+  function play(){
+    const c = getCtx(); if (!c) return;
+    const go = () => { const t = c.currentTime + 0.05; [0, 1.6].forEach(d => { bell(c, t + d, 784); bell(c, t + d + 0.35, 988); bell(c, t + d + 0.7, 1175); }); };
+    if (c.state === 'running') go();
+    else c.resume().then(() => { if (c.state === 'running') go(); else $('sndHint').classList.add('on'); }).catch(() => $('sndHint').classList.add('on'));
+    setTimeout(() => { if (c.state !== 'running') $('sndHint').classList.add('on'); }, 600);
+  }
+  return { play };
+})();
 
 function planNext(){
   if (S.forced) { const f = S.forced; S.forced = null; return f; }

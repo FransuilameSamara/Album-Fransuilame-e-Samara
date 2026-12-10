@@ -157,6 +157,13 @@
           <button class="btn gold" id="btnSave2">Salvar cronômetro</button>
           <button class="btn" type="button" id="btnClearCount">Desligar</button>
         </div>
+        <label style="margin-top:14px">Começar agora e mostrar no telão</label>
+        <div class="now" id="cdQuick">
+          <button class="btn gold" type="button" data-m="5">Em 5 min</button>
+          <button class="btn gold" type="button" data-m="10">Em 10 min</button>
+          <button class="btn gold" type="button" data-m="15">Em 15 min</button>
+          <button class="btn gold" type="button" data-m="30">Em 30 min</button>
+        </div>
         <div class="feat" id="featBox"></div>
       </form>
     </div>
@@ -165,6 +172,9 @@
       <h2>⚠ Alerta de emergência</h2>
       <p style="font-size:.8rem;color:var(--suave)">Cobre o telão inteiro e fica até você tirar. Ex.: "Dono do carro placa ABC-1234, favor comparecer à entrada".</p>
       <textarea id="alText" maxlength="200" rows="3" placeholder="Texto do alerta"></textarea>
+      <label class="chk" style="display:flex;align-items:center;gap:10px;margin-top:10px;text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--texto)">
+        <input type="checkbox" id="alSound" style="width:20px;height:20px;margin:0"> Tocar som de aviso no telão
+      </label>
       <div class="actions" style="margin-top:10px">
         <button class="btn red" type="button" id="alOn">Mostrar alerta agora</button>
         <button class="btn" type="button" id="alOff">Tirar alerta</button>
@@ -417,6 +427,16 @@ async function saveSettings(extra, msg){
 }
 $('settingsForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Textos salvos. O telão atualiza em instantes.'); });
 $('countForm').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(null, 'Cronômetro salvo.'); });
+function toLocalStr(d){ const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+document.querySelectorAll('#cdQuick .btn').forEach(b => b.onclick = async () => {
+  const m = Number(b.dataset.m), t = new Date(Date.now() + m * 60000);
+  t.setSeconds(0, 0);
+  $('cTarget').value = toLocalStr(t);
+  if (!$('cLabel').value.trim()) $('cLabel').value = 'Corte do bolo';
+  await saveSettings({ countdownTarget: t.toISOString() }, 'Cronômetro iniciado!');
+  pushNow('cronometro', -1, 'Cronômetro de ' + m + ' min iniciado e indo pro telão!');
+});
 $('btnClearCount').onclick = () => { $('cTarget').value = ''; saveSettings({ countdownTarget: '' }, 'Cronômetro desligado.'); };
 
 /* ---------- noivinhos ---------- */
@@ -490,11 +510,12 @@ $('nvSave').onclick = async () => {
 function renderAlertBox(){
   if (document.activeElement !== $('alText')) $('alText').value = settings.alertText || '';
   const st = $('alStatus');
+  if (settings.alertSound !== undefined && document.activeElement !== $('alSound')) $('alSound').checked = settings.alertSound === true;
   st.className = 'alst' + (settings.alertOn ? ' on' : '');
   st.textContent = settings.alertOn ? '● ALERTA NO TELÃO AGORA' : 'Nenhum alerta no telão.';
 }
 async function setAlert(on){
-  try { const d = await api('setAlert', { on, text: $('alText').value });
+  try { const d = await api('setAlert', { on, text: $('alText').value, sound: $('alSound').checked });
         settings = Object.assign(settings, d.settings); renderAlertBox();
         toast(on ? 'Alerta enviado! Aparece em até 10 segundos.' : 'Alerta retirado.'); }
   catch (err) { toast(err.message, true); }
